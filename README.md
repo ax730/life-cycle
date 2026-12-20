@@ -25,6 +25,6 @@ Only needed if you change the code. Install [Node.js](https://nodejs.org), then 
 
 ## Copyright
 
-All rights reserved, Ira Shain 2027.
+© 2026 Ira Shain. All rights reserved.
 
 The game uses [three.js](https://threejs.org), which has its own MIT licence: see [source/third-party/three.js.txt](source/third-party/three.js.txt).
