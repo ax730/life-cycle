@@ -2,11 +2,15 @@
 
 One pond, one meadow. A nature game about the food chain: live as any of 20 animals, find food, stay alive and raise young.
 
-![The field guide that opens the game](screenshot.jpg)
+**[Play it live in your browser](https://ax730.github.io/life-cycle/)**
+
+[![The field guide that opens the game](screenshot.jpg)](https://ax730.github.io/life-cycle/)
 
 ## Play
 
-Open `index.html` in a modern browser on a computer with a mouse and keyboard. Nothing to install, and no internet connection is needed.
+Play it at **[ax730.github.io/life-cycle](https://ax730.github.io/life-cycle/)**, in a modern browser on a computer with a mouse and keyboard. Nothing to install.
+
+To play without an internet connection, download `index.html` and open it.
 
 1. Click the book to open it, and pick an animal.
 2. Click a coloured dot to go there and eat. Food fills your boxes.
