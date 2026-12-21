@@ -5,7 +5,7 @@ import { T } from './tuning.js';
 import { landH, rr } from './world.js';
 
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), LEAD = 4; // a little early, as a hunter takes a moment to arrive
-export const RAPTOR_PREY = ['mouse', 'rabbit', 'squirrel', 'snake', 'lizard', 'frog', 'bird', 'duck', 'bat', 'bass'], FOX = ['bass', 'duck', 'rabbit', 'squirrel', 'mouse', 'bird', 'frog'], SNAKE_PREY = ['frog', 'mouse', 'lizard', 'bird', 'minnow', 'tadpole', 'rabbit', 'duck', 'squirrel'], WET = ['tadpole', 'larva', 'bass', 'minnow'];
+export const RAPTOR_PREY = ['mouse', 'rabbit', 'squirrel', 'snake', 'lizard', 'frog', 'bird', 'duck', 'bat', 'bass'], FOX = ['bass', 'duck', 'rabbit', 'squirrel', 'mouse', 'bird', 'frog'], SNAKE_PREY = ['frog', 'mouse', 'lizard', 'bird', 'rabbit', 'duck', 'squirrel'], WET = ['tadpole', 'larva', 'bass', 'minnow'];
 export const PaceLife = {
   initPace() { this.pace = { quiet: 0, calm: 0, turn: 0, threat: false, log: [] }; this.focus = null; },
   startPace() { Object.assign(this.pace, { quiet: 0, calm: 0, threat: false }); },

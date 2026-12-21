@@ -6,12 +6,12 @@ import * as THREE from 'three';
 import { rr, landH } from './world.js';
 
 // how long the young stay at home (seconds), and how grown they are when they leave
-export const NURSE = { bird: 50, raven: 54, hawk: 54, owl: 54, fox: 54, rabbit: 45, mouse: 40, squirrel: 50 }; // at most a minute of play
+export const NURSE = { duck: 0,  bird: 50, raven: 54, hawk: 54, owl: 54, fox: 54, rabbit: 45, mouse: 40, squirrel: 50 }; // at most a minute of play
 const GROWN = { bird: .5, raven: .5, hawk: .5, owl: .5, fox: .35, rabbit: .3, mouse: .35, squirrel: .5 };
 // the parent's rhythm: seconds away, then seconds at home. With eggs it is mostly home.
-const AWAY = { bird: [8, 13], raven: [12, 18], hawk: [12, 18], owl: [12, 18], fox: [14, 20], rabbit: [15, 22], mouse: [12, 18] };
-const HOME = { bird: [5, 8], raven: [7, 10], hawk: [7, 10], owl: [7, 10], fox: [10, 15], rabbit: [7, 10], mouse: [7, 10] };
-const EGGS = { away: [6, 12], home: [25, 45] };
+const AWAY = { duck: [16, 26], squirrel: [14, 22], bird: [8, 13], raven: [12, 18], hawk: [12, 18], owl: [12, 18], fox: [14, 20], rabbit: [15, 22], mouse: [12, 18] };
+const HOME = { duck: [20, 32], squirrel: [8, 12], bird: [5, 8], raven: [7, 10], hawk: [7, 10], owl: [7, 10], fox: [10, 15], rabbit: [7, 10], mouse: [7, 10] };
+const EGGS = { away: [14, 24], home: [20, 34] }; // with the eggs left alone now and then, a thief may find them
 const V = new THREE.Vector3(), damp = (k, dt) => 1 - Math.exp(-k * dt);
 const flier = e => e.kind === 'bird' || e.kind === 'raven' || e.kind === 'hawk' || e.kind === 'owl';
 
@@ -32,7 +32,7 @@ export const FamilyLife = {
   // ----- the young at home -----
   nursling(e, dt) {
     const f = e.fam, mom = e.mom && !e.mom.gone ? e.mom : null; e.nurse -= dt; e.move.set(0, 0, 0); e.dash = false; e.prey = null; e.asleep = false;
-    if (!f || e.nurse <= 0 || (f.nest && f.nest.gone)) return this.fledge(e);
+    const mine = mom?.player && (e.visits || 0) < 2 && e.nurse > -70; if (!f || (e.nurse <= 0 && !mine) || (f.nest && f.nest.gone)) return this.fledge(e);
     e.grow = Math.min(GROWN[e.kind], e.grow + dt * GROWN[e.kind] / NURSE[e.kind] * .6);
     if (e.kind === 'squirrel') return this.squirrelKid(e);
     const tend = mom && (mom.rear === 'tend' || (mom.player && Math.hypot(mom.pos.x - f.home.x, mom.pos.z - f.home.z) < (flier(mom) ? 1.5 : 1.2)));
@@ -63,14 +63,16 @@ export const FamilyLife = {
     if (e.rear === 'back') {
       if (!flier(e)) { e.rest = 0; e.nap = false; e.dash = false; }
       if (this.goHome(e, f, eggs, dt)) { e.rear = 'tend'; e.rearT = 0; e.rearFor = rr(...pace.home); this.fedKids(e, kids); }
-      else if (e.rearT > 40) { const s = this.homeSpot(e, f, eggs); if (!this.inView?.(e.pos) && !this.inView?.(V.set(s.x, s.y, s.z))) { e.pos.set(s.x, s.y, s.z); e.vel.set(0, 0, 0); e.state = flier(e) ? 'perch' : e.state; } else { e.rear = 'away'; e.rearT = 0; } }
+      else if (e.rearT > 40) { const s = this.homeSpot(e, f, eggs); if (!this.inView?.(e.pos) && !this.inView?.(V.set(s.x, s.y, s.z))) { if (e.kind === 'squirrel') { this.sqPut(e, f.home.drey.on.L, f.home.drey.on.t, f.home.drey.on.v); e.rear = 'tend'; e.rearT = 0; return true; } e.pos.set(s.x, s.y, s.z); e.vel.set(0, 0, 0); e.state = flier(e) ? 'perch' : e.state; } else { e.rear = 'away'; e.rearT = 0; } }
       return true;
     }
     // at home
     const s = this.homeSpot(e, f, eggs); e.move.set(0, 0, 0); e.dash = false;
     if (flier(e)) { e.pos.set(s.x, s.y, s.z); e.vel.set(0, 0, 0); e.state = 'perch'; e.plan = null; if (!eggs && kids.length && (e.feed = (e.feed || 0) - dt) < 0) { e.feed = rr(1.6, 3); e.munch = e.kind === 'bird' ? .45 : 1.1; const c = f.nest.pos; e.yaw = Math.atan2(c.x - e.pos.x, c.z - e.pos.z); } }
+    else if (e.kind === 'squirrel') { if (!e.nested) this.toNest(e); e.timer = 99; } // in the nest of leaves, with them
+    else if (e.kind === 'duck') { e.move.set(0, 0, 0); e.vel.set(0, 0, 0); e.pos.x += (s.x - e.pos.x) * .1; e.pos.z += (s.z - e.pos.z) * .1; e.doze = .6; } // sitting on her eggs
     else { const d = Math.hypot(s.x - e.pos.x, s.z - e.pos.z); if (d > Math.max(.3, (f.home.r || 0) * .8)) { this.toward(e, s); e.move.multiplyScalar(.6); e.rest = 0; } else e.rest = 1; }
-    if (e.rearT > e.rearFor && !rest) { e.rear = 'away'; e.rearT = 0; e.rearFor = rr(...pace.away); e.rest = 0; e.munch = 0; e.timer = 0; if (e.kind === 'bird') this.takeOff(e); else if (flier(e)) this.hawkUp(e); }
+    if (e.rearT > e.rearFor && !rest) { e.rear = 'away'; e.rearT = 0; e.rearFor = rr(...pace.away); e.rest = 0; e.munch = 0; e.timer = 0; if (e.kind === 'bird') this.takeOff(e); else if (flier(e)) this.hawkUp(e); if (e.kind === 'squirrel') { e.nested = false; e.snug = null; e.plan = null; } if (e.kind === 'duck') e.doze = 0; }
     return true;
   },
   // where the parent sits: on the eggs, on the rim beside the nestlings, or lying down at home
@@ -79,7 +81,7 @@ export const FamilyLife = {
     const h = f.home; return { x: h.x, y: landH(h.x, h.z), z: h.z };
   },
   goHome(e, f, eggs, dt) {
-    const s = this.homeSpot(e, f, eggs);
+    if (e.kind === 'squirrel') return this.sqGo(e, f.home.drey.on); const s = this.homeSpot(e, f, eggs); if (e.kind === 'duck') return this.duckGo(e, s, .7) < .3;
     if (e.kind === 'bird') return this.flyTo(e, s, true);
     if (flier(e)) return this.hawkTo(e, s, dt);
     return this.toward(e, s) < Math.max(.35, (f.home.r || 0) * .8);

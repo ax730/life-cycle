@@ -6,8 +6,8 @@ import { loft, limb, ball, join, mesh, withLocal } from './animals.js';
 import { T, WORTH, NEED } from './tuning.js';
 import { makeNest, BIRDS } from './bird.js';
 
-export const COATS = { snake: ['garter', 'king', 'racer'], lizard: ['rock', 'meadow'] };
-export const COAT_NAMES = { garter: 'garter snake', king: 'king snake', racer: 'yellow-bellied racer', rock: 'rock lizard', meadow: 'meadow lizard', sparrow: 'common sparrow', wren: 'northern house wren', robin: 'American robin', adonis: 'Adonis blue', swallowtail: 'Old World swallowtail', admiral: 'red admiral' };
+export const COATS = { snake: ['rat', 'king', 'racer'], lizard: ['rock', 'meadow'] };
+export const COAT_NAMES = { rat: 'rat snake', king: 'king snake', racer: 'yellow-bellied racer', rock: 'rock lizard', meadow: 'meadow lizard', sparrow: 'common sparrow', wren: 'northern house wren', robin: 'American robin', adonis: 'Adonis blue', swallowtail: 'Old World swallowtail', admiral: 'red admiral' };
 const V = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const damp = (k, dt) => 1 - Math.exp(-k * dt), MID = COVES.reduce((a, b) => a + b) / COVES.length;
 const turn = (a, b, k) => { let d = (b - a) % 6.28319; if (d > Math.PI) d -= 6.28319; if (d < -Math.PI) d += 6.28319; return a + d * k; };
@@ -18,12 +18,12 @@ function snakeSkin(coat) { // along the body left to right; belly at top and bot
   if (SK[coat]) return SK[coat];
   const tex = canvas(2048, 128, (g, w, h) => {
     const r = rng(coat.length * 31), row = (y0, y1, c) => { g.fillStyle = c; g.fillRect(0, y0 * h, w, (y1 - y0) * h); }, both = (a, b, c) => { row(a, b, c); row(1 - b, 1 - a, c); };
-    if (coat === 'garter') { row(0, 1, '#34372a'); for (let i = 0; i < 150; i++) for (const y of [.37, .44, .56, .63]) { g.fillStyle = (i + Math.round(y * 14)) % 2 ? '#15160f' : '#474a33'; g.fillRect(i / 150 * w, (y - .035) * h, w / 150, .07 * h); } both(0, .15, '#c3cba4'); both(.15, .21, '#8b9270'); both(.265, .325, '#d3cd86'); row(.465, .535, '#e6d56a'); }
+    if (coat === 'rat') { row(0, 1, '#1b1a1c'); for (let i = 0; i < 34; i++) { const x = (i + .5) / 34 * w; g.fillStyle = 'rgba(70,64,56,.55)'; g.fillRect(x - 14, .3 * h, 28, .4 * h); } for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${150 + r() * 60},${140 + r() * 50},${120 + r() * 40},${.25 + r() * .35})`; g.fillRect(r() * w, (.18 + r() * .64) * h, 2, 2); } both(0, .13, '#dcd6c4'); for (let i = 0; i < 160; i++) if (i % 2) { g.fillStyle = '#26252a'; g.fillRect(i / 160 * w, 0, w / 160, .13 * h); g.fillRect((i + .5) / 160 * w, .87 * h, w / 160, .13 * h); } } // the black rat snake: glossy black, the old blotches just showing, pale skin between the scales, a checkered belly
     if (coat === 'king') { row(0, 1, '#14110e'); for (let i = 0; i < 36; i++) { const x = (i + .5) / 36 * w; g.fillStyle = '#ece2c2'; g.beginPath(); g.moveTo(x - 5, .5 * h); g.lineTo(x - 13, 0); g.lineTo(x + 13, 0); g.lineTo(x + 5, .5 * h); g.lineTo(x + 13, h); g.lineTo(x - 13, h); g.fill(); } for (let i = 0; i < 90; i++) if (r() < .5) { g.fillStyle = '#14110e'; g.fillRect(r() * w, 0, 11, .1 * h); g.fillRect(r() * w, .9 * h, 11, .1 * h); } }
     if (coat === 'racer') { const q = g.createLinearGradient(0, 0, 0, h); for (const [p, c] of [[0, '#f0d544'], [.25, '#ecd046'], [.31, '#b9b257'], [.37, '#75805a'], [.5, '#56624e'], [.63, '#75805a'], [.69, '#b9b257'], [.75, '#ecd046'], [1, '#f0d544']]) q.addColorStop(p, c); g.fillStyle = q; g.fillRect(0, 0, w, h); }
     g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 1; for (let y = .16; y < .85; y += .05) for (let x = 0; x < w; x += 8) { const o = Math.round(y * 20) % 2 * 4; g.beginPath(); g.moveTo(x + o, y * h); g.lineTo(x + o + 4, y * h + 3); g.lineTo(x + o + 8, y * h); g.stroke(); } // scales
   });
-  const top = { garter: '#34372a', king: '#14110e', racer: '#56624e' }[coat], low = { garter: '#c3cba4', king: '#ece2c2', racer: '#ecd24a' }[coat];
+  const top = { rat: '#1b1a1c', king: '#14110e', racer: '#56624e' }[coat], low = { rat: '#e4dfcf', king: '#ece2c2', racer: '#ecd24a' }[coat];
   const head = join([loft([[-.55, 0, .17, .13, .12], [-.3, .01, .24, .16, .13], [-.05, .015, .27, .165, .13], [.2, .005, .21, .14, .11], [.4, -.01, .13, .085, .075], [.5, -.015, .05, .03, .03], [.515, -.015, .001, .001, .001]], 26, 20, (c, x, y, z) => { c.set(top).lerp(C(low), smooth(.0, -.05, y)); if (coat === 'king') c.lerp(C(low), smooth(.06, .02, Math.abs(z + .28)) * .9); if (z > .1) c.lerp(C('#0c0b08'), smooth(.014, .004, Math.abs(y + .03)) * .7); }), ...[-1, 1].flatMap(s => [ball(s * .185, .06, .17, .052, coat === 'racer' ? '#a8571c' : '#b98a35'), ball(s * .205, .064, .185, .034, '#060504')])]);
   const tongue = join([limb(.34, .012, .01, c => c.set('#7a1420')), limb(.14, .008, .003, c => c.set('#1b0a0c')).rotateY(.35).translate(0, 0, .34), limb(.14, .008, .003, c => c.set('#1b0a0c')).rotateY(-.35).translate(0, 0, .34)]);
   return SK[coat] = { body: patch(new THREE.MeshPhysicalMaterial({ map: tex, roughness: .42, clearcoat: .35, clearcoatRoughness: .4, side: THREE.DoubleSide }), { flat: true }), headM: patch(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .38, clearcoat: .4, clearcoatRoughness: .35, side: THREE.DoubleSide })), head, tongue };
@@ -96,6 +96,8 @@ export const cricketMesh = n => { const leg = (L, r0, r1, k) => loft([[-r0 * .6,
 
 // ---------- behaviour, added to the pond simulation ----------
 const o3 = new THREE.Object3D();
+// the rat snake is the long one: 1.2 m grown, against 75 cm for the others
+export const snakeLen = e => T.size.snakeYoung + (T.size.snake * (e.coat === 'rat' ? 1.6 : 1) - T.size.snakeYoung) * e.grow;
 export const EGGS = ['duck', 'snake', 'raven', 'bird', 'lizard'];
 export const LandLife = {
   initLand() {
@@ -106,7 +108,7 @@ export const LandLife = {
   },
   landSpot(a0 = .8, near = .4, far = 6) { for (let i = 0; i < 40; i++) { const a = MID + rr(-a0, a0), r = shoreR(a) + rr(near, far), x = Math.cos(a) * r, z = Math.sin(a) * r; if (this.W.solids.every(q => Math.hypot(q.x - x, q.z - z) > q.r + .08)) return new THREE.Vector3(x, landH(x, z), z); } return new THREE.Vector3(Math.cos(MID) * 13, landH(Math.cos(MID) * 13, Math.sin(MID) * 13), Math.sin(MID) * 13); },
   cricketSpot() { return this.spread('cricket', .95, .5, 8); },
-  addSnake(i, o = {}) { return this.add('snake', o.at || this.spread('snake', .8, .3, 6), { coat: COATS.snake[i % 3], grow: 1, ...o }); },
+  addSnake(i, o = {}) { const rat = i % 3 === 0, q = rat && this.placeOf(Math.random() < .5 ? 'berry' : 'pile'); return this.add('snake', o.at || (q ? this.spotIn(q) : this.spread('snake', .8, .3, 6)), /* the rat snake lives where the mice, birds and nests are */ { coat: COATS.snake[i % 3], grow: 1, ...o }); },
   addLizard(i, o = {}) { const coat = COATS.lizard[i % 2], h = this.homeFor(coat); return this.add('lizard', new THREE.Vector3(h.x + rr(-.2, .2), 1, h.z + rr(-.2, .2)), { coat, home: h, grow: 1, ...o }); },
   // near: somewhere it can run to from here
   homeFor(coat, from) {
@@ -131,47 +133,51 @@ export const LandLife = {
 
   // ----- clutches -----
   // snakes, foxes and ravens steal the eggs of ducks, snakes, lizards, songbirds and ravens; a fox cannot climb, so it only reaches nests on the ground and in low bushes
-  canEgg(e, q) { return q.kind === 'clutch' && !q.gone && !q.hatched && EGGS.includes(q.of) && q.mom !== e && (e.player || !q.mine) && (e.kind !== 'fox' || (q.of !== 'raven' && (q.of !== 'bird' || q.pos.y - landH(q.pos.x, q.pos.z) < 1.1))); },
-  nearEggs(e, r) { let b = null, bd = 1e9; for (const q of this.list) if (q.kind === 'clutch' && this.canEgg(e, q) && (q.of !== 'raven' || e.kind !== 'raven' || this.vacant(this.nearTree(q.pos).at, e))) { const d = Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z); if (d < bd && d < (e.kind === 'snake' && q.of === 'raven' ? r * 1.75 : r)) { bd = d; b = q; } } return b; },
+  canEgg(e, q) { if (q.kind !== 'clutch') return e.kind === 'snake' && q.nurse > 0 && this.snakeCan(q, e); if (e.kind === 'snake' && e.coat !== 'rat' && this.nestUp(q)) return false; /* only the rat snake climbs to a nest */ return q.kind === 'clutch' && !q.gone && !q.hatched && EGGS.includes(q.of) && q.mom !== e && (e.player || !q.mine) && (e.kind !== 'fox' || (q.of !== 'raven' && (q.of !== 'bird' || q.pos.y - landH(q.pos.x, q.pos.z) < 1.1))); },
+  nearEggs(e, r) { let b = null, bd = 1e9; for (const q of this.list) if ((q.kind === 'clutch' || (q.nurse > 0 && e.coat === 'rat')) && this.canEgg(e, q) && (q.of !== 'raven' || e.kind !== 'raven' || this.vacant(this.nearTree(q.pos).at, e))) { const d = Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z); if (d < bd && d < (e.kind === 'snake' && q.of === 'raven' ? r * 1.75 : r)) { bd = d; b = q; } } return b; },
   eggReach(e, q) { return e.kind === 'fox' ? (q?.of === 'bird' ? this.nestBush(q.pos).bush.r + .4 : .45) : this.strikeReach(e) * .7; },
-  takeEggs(e, q) { if (q.gone) return; this.remove(q); this.eaten++; this.layAt[q.of] = this.t + rr(45, 80); e.lastAte = 'egg'; e.ate = this.t; e.eggs = null; this.gain(e, 'egg'); if (e.kind === 'snake') e.bulge = .04; else e.munch = e.player ? 1.2 : e.kind === 'fox' ? 5 : 1.3; this.on.eat?.(e, q); },
+  // the parent sits on it, or stands by: a thief keeps its distance and waits
+  guarded(q) { const m = q.mom; return !!m && !m.gone && !m.player && !!m.fam && m.rear !== 'away' && m.pos.distanceTo(q.pos) < 1.5; },
+  // where a nestling or a young squirrel is, for a climbing snake
+  broodUp(q) { if (q.kind === 'squirrel') return q.home?.spot || null; const n = q.fam?.nest; return q.kind === 'bird' && n && !n.gone ? this.nestUp(n) : null; },
+  takeEggs(e, q) { if (q.gone) return; if (q.kind !== 'clutch') { e.lastAte = q.kind; q.safe = null; this.eat(e, q); if (e.kind === 'snake') e.bulge = .04; e.eggs = null; return; } this.remove(q); this.eaten++; this.layAt[q.of] = this.t + rr(45, 80); e.lastAte = 'egg'; e.ate = this.t; e.eggs = null; this.gain(e, 'egg'); if (e.kind === 'snake') e.bulge = .04; else e.munch = e.player ? 1.2 : e.kind === 'fox' ? 5 : 1.3; this.on.eat?.(e, q); },
   // snake or fox on its way to a nest; true while it is busy with that
-  raid(e, dt) { const q = e.eggs; if (!q) return false; if (!this.canEgg(e, q) || (e.raidT = (e.raidT || 0) + dt) > (e.kind === 'snake' ? 130 : 40)) { e.eggs = null; e.raidT = 0; e.cool = Math.max(e.cool, 8); return false; } const hi = e.kind === 'snake' && this.nestUp(q); if (hi ? this.climbTo(e, hi, dt) : this.toward(e, q.pos) < this.eggReach(e, q)) { e.move.set(0, 0, 0); e.raidT = 0; this.takeEggs(e, q); e.cool = e.kind === 'fox' ? 45 : 50; } return true; },
+  raid(e, dt) { const q = e.eggs; if (!q) return false; if (!this.canEgg(e, q) || (e.raidT = (e.raidT || 0) + dt) > (e.kind === 'snake' ? 130 : 70)) { e.eggs = null; e.raidT = 0; e.cool = Math.max(e.cool, 8); return false; } const hi = e.kind === 'snake' && (q.kind === 'clutch' ? this.nestUp(q) : this.broodUp(q)), wait = this.guarded(q); if (wait && !hi && Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < 2.6) { e.move.set(0, 0, 0); return true; } if (hi ? this.climbTo(e, hi, dt) && !wait : this.toward(e, q.pos) < this.eggReach(e, q)) { e.move.set(0, 0, 0); e.raidT = 0; this.takeEggs(e, q); e.cool = e.kind === 'fox' ? 45 : 50; } return true; },
   // now and then, in spring and summer, a wild snake or raven lays as well
   balanceEggs() {
-    if (this.env.season > 1) return; this.wildFamilies(); const free = k => this.t > this.layAt[k] && !this.list.some(q => q.kind === 'clutch' && !q.gone && q.of === k);
-    if (free('snake')) { const e = this.of('snake').find(s => !s.player && !s.staged && !s.leaving && s.grow >= 1 && s.coat !== 'garter' && !s.prey && bare(s.pos.x, s.pos.z) > .5); if (e) { this.layClutch(e).brood = 2; this.layAt.snake = this.t + rr(100, 160); } }
+    if (this.env.season > 1) return; this.wildFamilies(); const room = { snake: 2, lizard: 2, bird: 3, raven: 1 }, free = k => this.t > this.layAt[k] && this.list.filter(q => q.kind === 'clutch' && !q.gone && !q.hatched && q.of === k).length < room[k];
+    if (free('snake')) { const e = this.of('snake').find(s => !s.player && !s.staged && !s.leaving && s.grow >= 1 && !s.prey && bare(s.pos.x, s.pos.z) > .5); if (e) { this.layClutch(e).brood = 2; this.layAt.snake = this.t + rr(60, 110); } }
     if (free('raven')) { const e = this.of('raven').find(h => !h.player && !h.staged && !h.leaving && h.grow >= 1 && h.state === 'perch' && this.nearTree(h.pos).d < .6); if (e) { Object.assign(this.layAerie(e), { brood: 1, dur: 110 }); this.layAt.raven = this.t + rr(150, 210); } }
-    if (free('lizard')) { const e = this.of('lizard').find(q => !q.player && !q.staged && !q.leaving && q.grow >= 1 && bare(q.pos.x, q.pos.z) > .5 && this.W.climb(q.pos.x, q.pos.z) - landH(q.pos.x, q.pos.z) < .02); if (e) { this.layClutch(e).brood = 2; this.layAt.lizard = this.t + rr(80, 130); } }
-    if (free('bird')) { const l = this.of('bird').filter(q => !q.player && !q.staged && !q.leaving && q.grow >= 1), e = l.sort((a, b) => this.nestBush(a.pos).d - this.nestBush(b.pos).d)[0]; if (e) { Object.assign(this.layNest(e), { brood: 2, dur: 70 }); this.layAt.bird = this.t + rr(100, 150); } }
+    if (free('lizard')) { const e = this.of('lizard').find(q => !q.player && !q.staged && !q.leaving && q.grow >= 1 && bare(q.pos.x, q.pos.z) > .5 && this.W.climb(q.pos.x, q.pos.z) - landH(q.pos.x, q.pos.z) < .02); if (e) { this.layClutch(e).brood = 2; this.layAt.lizard = this.t + rr(50, 90); } }
+    if (free('bird')) { const l = this.of('bird').filter(q => !q.player && !q.staged && !q.leaving && q.grow >= 1), e = l.sort((a, b) => this.nestBush(a.pos).d - this.nestBush(b.pos).d)[0]; if (e) { Object.assign(this.layNest(e), { brood: 2, dur: 100 }); this.layAt.bird = this.t + rr(45, 80); } }
   },
   layClutch(e) {
-    e.fed = 0; if (e.kind === 'snake' && e.coat === 'garter') { const y = []; for (let i = 0; i < 4; i++) y.push(this.addSnake(0, { at: V.set(e.pos.x + rr(-.15, .15), e.pos.y, e.pos.z + rr(-.15, .15)), grow: .02 })); return y[0]; } // garter snakes bear live young
+    e.fed = 0; // (garter snakes bore live young; the rat snake lays eggs)
     const p = V.copy(e.pos); p.y = this.W.climb(p.x, p.z); return this.add('clutch', p, { of: e.kind, coat: e.coat, mom: e, mine: !!e.player, dur: 45, yaw: rr(0, 6) });
   },
   up_clutch(e, dt) { if (e.hatched) { if (!this.kidsOf(e.fam).length && (e.empty = true) && (e.left = (e.left || 0) + dt) > 40 && (!this.eye || e.pos.distanceTo(this.eye) > 6)) this.remove(e); return; } if (e.age < 1) return; if (e.of === 'duck') { for (let i = 0; i < 5; i++) this.addDuck({ grow: .04, mom: e.mom && !e.mom.gone ? e.mom : null, at: e.pos.clone().add(new THREE.Vector3(rr(-.15, .15), 0, rr(-.15, .15))) }); return this.remove(e); } if (e.of === 'bass' || e.of === 'minnow') return this.hatchFish(e); if (e.of === 'butterfly') { for (let i = 0; i < 3; i++) this.addCaterpillar(0, { coat: e.coat, plant: e.plant, grow: .02 }); return this.remove(e); } const n = e.brood ? e.brood : e.of === 'hawk' || e.of === 'owl' || e.of === 'raven' ? 2 : e.of === 'snake' ? 4 : 5; const nest = e.of === 'bird' || e.of === 'hawk' || e.of === 'owl' || e.of === 'raven', kids = []; for (let i = 0; i < n; i++) { const at = V.set(e.pos.x + rr(-.08, .08), e.pos.y, e.pos.z + rr(-.08, .08)); if (e.of === 'hawk' || e.of === 'owl' || e.of === 'raven') kids.push(this.addRaptor(e.of, { at: { x: e.pos.x, y: e.pos.y, z: e.pos.z }, grow: .02, state: 'perch' })); else if (e.of === 'bird') kids.push(this.addBird(BIRDS.indexOf(e.coat), { at: e.pos.clone(), grow: .02 })); else if (e.of === 'snake') this.addSnake(COATS.snake.indexOf(e.coat), { at, grow: .02 }); else this.add('lizard', at, { coat: e.coat, home: this.homeFor(e.coat), grow: .02 }); } if (nest) { e.hatched = true; e.b.hatched?.(); this.family(e.mom, kids, e.pos, e); return; } this.remove(e); },
 
   // ----- snake -----
   // small enough, and where it can get at it: crickets, young rabbits and ducklings, tadpoles and minnows at the very edge
-  snakeCan(q) {
-    if (!q.kind) return !(q.dead > 0); if (q.gone || q.hib || q.climb) return false; const g = landH(q.pos.x, q.pos.z);
-    switch (q.kind) { case 'frog': return q.pos.y > -.05 && (q.state === 'sit' || q.player); case 'mouse': return this.cover(q.pos).d > .05; case 'bird': return q.state === 'ground'; case 'lizard': return q.pos.y < g + .08; case 'minnow': return !this.hidden(q); case 'tadpole': return q.pos.y > -.13 && g > -.3; case 'rabbit': return q.grow < .35 && this.cover(q.pos).d > .05; case 'squirrel': return q.grow < .35 && !q.on && !q.fling; case 'duck': return q.grow < .6 && !(q.dive > 0) && q.state !== 'fly' && g > -.35; default: return false; }
+  snakeCan(q, e) {
+    if (!q.kind) return !(q.dead > 0); if (q.gone || q.hib || q.climb) return false; if (q.nurse > 0) return e?.coat === 'rat' && !!this.broodUp(q); const g = landH(q.pos.x, q.pos.z);
+    switch (q.kind) { case 'frog': return q.pos.y > -.05 && (q.state === 'sit' || q.player); case 'mouse': return this.cover(q.pos).d > .05; case 'bird': return q.state === 'ground'; case 'lizard': return q.pos.y < g + .08; case 'rabbit': return q.grow < .35 && this.cover(q.pos).d > .05; case 'squirrel': return q.grow < .35 && !q.on && !q.fling; case 'duck': return q.grow < .6 && !(q.dive > 0) && q.state !== 'fly' && g > -.35; default: return false; }
   },
   // the most tempting animal within reach of its senses
   snakePrey(e, r, all) {
-    let b = null, bs = 1e9; for (const q of this.list) if (q !== e && !q.staged && this.snakeCan(q) && (all || (!this.hush(q, 4) && (q.player || !['minnow', 'tadpole'].includes(q.kind) || this.count(q.kind) > T.min[q.kind] + 1)))) { const d = q.pos.distanceTo(e.pos); if (d > r) continue; const v = d * (q.kind === e.lastAte ? 2.2 : 1) * (T.hunt.likes[q.kind] || 1); /* a varied diet: it tires of the same meal */ if (v < bs) { bs = v; b = q; } }
+    let b = null, bs = 1e9; for (const q of this.list) if (q !== e && !q.staged && !(q.nurse > 0) && this.snakeCan(q, e) && (all || (!this.hush(q, 4) && (q.player || !['minnow', 'tadpole'].includes(q.kind) || this.count(q.kind) > T.min[q.kind] + 1)))) { const d = q.pos.distanceTo(e.pos); if (d > r) continue; const v = d * (q.kind === e.lastAte ? 2.2 : 1) * (T.hunt.likes[q.kind] || 1); /* a varied diet: it tires of the same meal */ if (v < bs) { bs = v; b = q; } }
     if (!b || e.grow < .6) { const c = this.nearCricket(e.pos, Math.min(r, e.grow < .6 ? 1.6 : .8)); if (c && (!b || c.pos.distanceTo(e.pos) * 1.5 < b.pos.distanceTo(e.pos))) b = c; } return b;
   },
   ai_snake(e, dt) {
-    if (e.up) { e.move.set(0, 0, 0); e.timer -= dt; if (!this.raid(e, dt) && e.up) e.up.way = -1; return; }
+    if (e.up) { e.move.set(0, 0, 0); e.timer -= dt; if (this.env.dark || this.env.raining) { e.eggs = null; e.up.way = -1; return; } /* night or rain: down again, to sleep under cover */ if (!this.raid(e, dt) && e.up) e.up.way = -1; return; }
     e.move.set(0, 0, 0); e.timer -= dt; e.dash = false; if (e.leaving && this.eye && e.pos.distanceTo(this.eye) > 7) return this.remove(e); if (this.resting() || e.st > 0) return;
-    if (this.raid(e, dt)) { e.move.multiplyScalar(.85); return; } if (!e.prey && e.cool < 0 && Math.random() < .5 && (e.eggs = this.nearEggs(e, 8))) return;
-    const q0 = e.prey; if (q0 && (!this.snakeCan(q0) || q0.staged || (q0.player && q0.safe) || (e.chase += dt) > 34)) { e.prey = null; e.poise = 0; e.cool = 8; }
+    if (this.raid(e, dt)) { e.move.multiplyScalar(.85); return; } if (!e.prey && e.cool < 0 && Math.random() < .5 && (e.eggs = this.nearEggs(e, 14))) return;
+    const q0 = e.prey; if (q0 && (!this.snakeCan(q0, e) || q0.staged || (q0.player && q0.safe) || (e.chase += dt) > 34)) { e.prey = null; e.poise = 0; e.cool = 8; }
     if (!e.prey && e.cool < 0) { e.prey = this.snakePrey(e, T.snake.sense); e.chase = e.poise = 0; if (!e.prey) e.cool = 2; }
     if (!e.prey && (e.looked = (e.looked || 0) - dt) < 0) { // something small close by: it stops and lifts its head, and unless it has only just eaten it begins to stalk
       e.looked = .4; const q = this.snakePrey(e, T.snake.notice * .75, true); if (q && q !== e.seenLast) { if (!(this.t - e.ate < 30) && !(q.kind && this.hush(q, 4)) && Math.random() < .75) { e.prey = q; e.chase = e.poise = 0; } else { e.watch = { q, t: rr(2.5, 5) }; e.seenLast = q; } } else if (!q) e.seenLast = null;
     }
-    if (e.watch) { const w = e.watch; if ((w.t -= dt) < 0 || e.prey || !this.snakeCan(w.q) || w.q.pos.distanceTo(e.pos) > 2.2) e.watch = null; else { e.yaw = turn(e.yaw, Math.atan2(w.q.pos.x - e.pos.x, w.q.pos.z - e.pos.z), damp(2, dt)); return; } }
+    if (e.watch) { const w = e.watch; if ((w.t -= dt) < 0 || e.prey || !this.snakeCan(w.q, e) || w.q.pos.distanceTo(e.pos) > 2.2) e.watch = null; else { e.yaw = turn(e.yaw, Math.atan2(w.q.pos.x - e.pos.x, w.q.pos.z - e.pos.z), damp(2, dt)); return; } }
     if (e.prey) {
       const q = e.prey, d = this.toward(e, q.pos), reach = this.strikeReach(e); if (d > T.snake.notice) { e.move.multiplyScalar(.85); return; }
       // stalking: it creeps while the other looks away, and freezes in between, always too slow to catch the eye
@@ -185,10 +191,10 @@ export const LandLife = {
   strikeReach: e => T.snake.strikeRange * (.45 + .55 * e.grow),
   snakeStrike(e, prey, hit) { if (e.st > 0) return; e.st = T.snake.strikeFull; e.hit = hit ? prey : null; if (prey) e.yaw = Math.atan2(prey.pos.x - e.pos.x, prey.pos.z - e.pos.z); this.witness(e); this.on.strike?.(e); if (prey && !hit) prey.kind ? this.startle(prey, e) : this.hopCricket(prey, e.pos); },
   startle(q, from) { const a = Math.atan2(q.pos.x - from.pos.x, q.pos.z - from.pos.z); if (q.player || q.staged) return; if (q.kind === 'bass' || q.kind === 'minnow') return this.scareFish(q, from); if (q.kind === 'tadpole') q.vel.add(A.copy(q.pos).sub(from.pos).normalize().multiplyScalar(.5)); if (q.kind === 'frog' && q.state === 'sit') { q.yaw = turn(a, Math.atan2(-q.pos.x, -q.pos.z), .45); this.jump(q, .8); q.goal = null; q.timer = 0; } if (q.kind === 'duck') { q.fear = 4; q.munch = 0; q.plan = null; if (q.grow >= 1 && q.state !== 'swim') this.duckUp(q); else if (q.state === 'swim') this.duckDive(q); } if (q.kind === 'bat') { q.bug = null; q.goal = null; q.vel.y += 2; } if (q.kind === 'butterfly') { q.fear = 1.2; q.flee = a; q.state = 'fly'; q.munch = 0; q.plan = null; } if (q.kind === 'lizard') { q.fear = 1.8; q.flee = a; } if (q.kind === 'bird') { q.plan = { perch: this.farSpot(q.pos) }; this.takeOff(q); } if (q.kind === 'squirrel') this.spook(q); if (q.kind === 'rabbit') { q.fear = 4; q.munch = 0; q.home = this.cover(q.pos).bush; } if (q.kind === 'mouse') { q.fear = 3; q.munch = 0; q.home = this.cover(q.pos).bush; } },
-  lengthOf: e => T.size.snakeYoung + (T.size.snake - T.size.snakeYoung) * e.grow,
+  lengthOf: e => snakeLen(e),
   up_snake(e, dt) {
     if (e.up) return this.up_climb(e, dt);
-    const len = T.size.snakeYoung + (T.size.snake - T.size.snakeYoung) * e.grow, sp = (e.dash ? T.snake.burst : T.snake.speed * (e.pace || 1)) * (.55 + .45 * e.grow), want = Math.min(1, e.move.length()) * sp * (e.st > 0 ? 0 : 1); e.v = lerp(e.v || 0, want, damp(5, dt));
+    const len = snakeLen(e), sp = (e.dash ? T.snake.burst : T.snake.speed * (e.pace || 1)) * (.55 + .45 * e.grow), want = Math.min(1, e.move.length()) * sp * (e.st > 0 ? 0 : 1); e.v = lerp(e.v || 0, want, damp(5, dt));
     if (e.move.lengthSq() > 1e-4 && !(e.st > 0)) e.yaw = turn(e.yaw, Math.atan2(e.move.x, e.move.z), damp(4.5, dt)); e.ph = (e.ph || 0) + e.v * dt * 6.283 / (len * .4); const h = e.yaw + .55 * Math.cos(e.ph) * Math.min(1, e.v / .06); e.vel.set(Math.sin(h) * e.v, 0, Math.cos(h) * e.v); e.pos.addScaledVector(e.vel, dt); this.W.block(e.pos, this.thick(e)); const r = Math.hypot(e.pos.x, e.pos.z); if (r > EDGE) { e.pos.x *= EDGE / r; e.pos.z *= EDGE / r; }
     e.pos.y = Math.max(landH(e.pos.x, e.pos.z), -.004); const tr = e.trail, l = tr[0]; if (Math.hypot(l.x - e.pos.x, l.z - e.pos.z) > len / 70) { tr.unshift({ x: e.pos.x, z: e.pos.z }); if (tr.length > 150) tr.pop(); }
     if (e.st > 0) { e.st -= dt; const k = clamp(e.st / T.snake.strikeFull, 0, 1); e.reach = Math.sin(Math.pow(1 - k, .6) * Math.PI) * this.strikeReach(e); if (e.hit && k < .62) { const q = e.hit; e.hit = null; if (!q.kind) { if (!(q.dead > 0)) { this.takeCricket(e, q); e.lastAte = 'cricket'; e.ate = this.t; } } else if (!q.gone) { e.lastAte = q.kind; this.eat(e, q); if (q.gone) e.bulge = .04; } } } else e.reach = 0;

@@ -66,13 +66,14 @@ Works any time, from the film or from any other animal. The Animals page of the 
 | Click a dot | Go there, eat or hunt (eggs in a nest: snake, fox, raven; berries: fox, mouse, songbird, raven) |
 | Click the ground | Animals on foot and birds: go there |
 | Click a bush, stump, rock, log or bare branch | Songbird, raven, hawk, owl: perch there. If it is close, one hop |
-| Click a tree | Hawk, owl or raven: land in it, also the dead tree at the seep; bat: hang in it; snake: climb it (then W up, S down); squirrel: climb to that branch |
+| Click a tree | Hawk, owl or raven: land in it, also the dead tree at the seep; bat: hang in it; rat snake: climb it (then W up, S down); squirrel: climb to that branch |
 | Click the portrait | While playing: open the field guide. In the film: become that animal |
 | Fly freely button | Leave the film or your animal and fly |
 | Field guide button | Open the field guide |
 | Next scene button | The next scene of the film; while playing: back to the film |
 | Field guide, Places page | Pick one of the six places: Go there (fly freely in front of it) or Watch it in the film |
 | Click the sundial | Open the field guide at season, time and weather |
+| Full screen button | On the first page of the field guide (or press F11 on a computer) |
 | Drag | Look around |
 | Wheel | Zoom in or out (when flying: change speed) |
 
@@ -88,4 +89,4 @@ The buttons appear by themselves on a touch screen. On a computer, add `?touch` 
 | Stick | Move; pushed all the way: faster |
 | Round buttons | What Space and C do for your animal: Jump, Leap, Fly, Dive, Land, Pounce, Creep, Up, Down |
 | Star button | Lay eggs or have young. It shows when you are ready |
-| Field guide, first page | Sound and coloured dots on or off |
+| Field guide, first page | Sound and coloured dots on or off, and Full screen |
