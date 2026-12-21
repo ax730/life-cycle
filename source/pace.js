@@ -5,7 +5,7 @@ import { T } from './tuning.js';
 import { landH, rr } from './world.js';
 
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), LEAD = 4; // a little early, as a hunter takes a moment to arrive
-export const RAPTOR_PREY = ['mouse', 'gopher', 'rabbit', 'snake', 'lizard', 'frog', 'bird', 'duck', 'bat', 'bass'], FOX = ['bass', 'duck', 'rabbit', 'mouse', 'gopher', 'bird', 'frog'], SNAKE_PREY = ['frog', 'mouse', 'gopher', 'lizard', 'bird', 'minnow', 'tadpole', 'rabbit', 'duck'], WET = ['tadpole', 'larva', 'bass', 'minnow'];
+export const RAPTOR_PREY = ['mouse', 'rabbit', 'squirrel', 'snake', 'lizard', 'frog', 'bird', 'duck', 'bat', 'bass'], FOX = ['bass', 'duck', 'rabbit', 'squirrel', 'mouse', 'bird', 'frog'], SNAKE_PREY = ['frog', 'mouse', 'lizard', 'bird', 'minnow', 'tadpole', 'rabbit', 'duck', 'squirrel'], WET = ['tadpole', 'larva', 'bass', 'minnow'];
 export const PaceLife = {
   initPace() { this.pace = { quiet: 0, calm: 0, turn: 0, threat: false, log: [] }; this.focus = null; },
   startPace() { Object.assign(this.pace, { quiet: 0, calm: 0, threat: false }); },
@@ -77,6 +77,6 @@ export const PaceLife = {
       if (s.c.distanceTo(me.pos) > 5 && !this.inView?.(s.c)) { const to = this.unseen(me.pos, 2.2, 3.5, p => p.y < -.2); if (to) { to.y *= .5; s.c.copy(to); for (const m of this.of('minnow')) if (m.sch === this.schools.indexOf(s) && !m.player && !m.staged && !this.inView?.(m.pos)) m.pos.copy(to); } } this.note('prey'); return 'now';
     }
     if (me.kind === 'larva') { const l = this.of('tadpole').filter(t => !t.staged).sort((a, b) => a.pos.distanceTo(me.pos) - b.pos.distanceTo(me.pos)).slice(0, 3), a = this.nearAlgae(me, 1.5); if (!l.length || !a) return false; for (const t of l) { t.food = a; t.timer = 16; } this.note('prey'); return 'now'; }
-    const l = [...this.of('mouse'), ...(me.kind === 'snake' || me.kind === 'raven' ? [] : this.of('rabbit')), ...(me.kind === 'raven' ? [] : this.of('gopher').filter(g => !g.tunnel))].filter(m => !m.staged && !m.player && !(m.fear > 0)).sort((a, b) => a.pos.distanceTo(me.pos) - b.pos.distanceTo(me.pos)).slice(0, 2); if (!l.length) return false; for (const m of l) { m.wake = this.t + 24; m.out = true; m.timer = 18; m.munch = 0; } this.note('prey'); return 'now';
+    const l = [...this.of('mouse'), ...(me.kind === 'snake' || me.kind === 'raven' ? [] : this.of('rabbit'))].filter(m => !m.staged && !m.player && !(m.fear > 0)).sort((a, b) => a.pos.distanceTo(me.pos) - b.pos.distanceTo(me.pos)).slice(0, 2); if (!l.length) return false; for (const m of l) { m.wake = this.t + 24; m.out = true; m.timer = 18; m.munch = 0; } this.note('prey'); return 'now';
   },
 };

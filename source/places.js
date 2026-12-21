@@ -37,6 +37,4 @@ export const PlaceLife = {
   berrySpot(s) { const l = this.placeOf('berry')?.bushes; if (!l) return this.landSpot(); for (let i = 0; i < 20; i++) { const b = l[Math.floor(Math.random() * l.length)], a = rr(0, 6.283), d = b.r + rr(.1, .75), x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; if (this.W.solids.every(q => Math.hypot(q.x - x, q.z - z) > q.r + .05)) return new THREE.Vector3(x, landH(x, z), z); } return this.spotIn(this.placeOf('berry')); },
   // blossom in spring, berries in summer and autumn, bare in winter
   stepPlaces() { const s = this.env.season, W = this.W, ripe = s === 1 || s === 2; if (W.berryM) W.berryM.visible = ripe; if (W.blossomM) W.blossomM.visible = s === 0; if (!ripe) for (const q of this.seeds) if (q.berry && q.dead < 1) { q.dead = 1.5; q.fresh = true; } },
-  // a few extra holes for the gophers, beside the food
-  placeBurrows() { for (const k of ['log', 'flowers', 'berry']) { const q = this.placeOf(k); if (!q) continue; for (let n = 0, i = 0; n < 2 && i < 200; i++) { const p = this.spotIn(q, 1.5); if (this.cover(p).d > .5 && shoreDist(p.x, p.z) > 2 && this.W.solids.every(s => Math.hypot(s.x - p.x, s.z - p.z) > s.r + .4) && this.burrows.every(b => Math.hypot(b.x - p.x, b.z - p.z) > 2.6)) { this.burrows.push({ x: p.x, y: p.y, z: p.z }); n++; } } } },
 };

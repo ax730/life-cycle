@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { landH, lerp, rr } from './world.js';
 
-const V = new THREE.Vector3(), JUMP = { mouse: 1.45, lizard: 1.15, gopher: 1.05, rabbit: 2.7, fox: 3.1 };
+const V = new THREE.Vector3(), JUMP = { mouse: 1.45, lizard: 1.15, rabbit: 2.7, squirrel: 2.5, fox: 3.1 };
 const damp = (k, dt) => 1 - Math.exp(-k * dt), turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 export const MoveLife = {
   // a step that would end in the water goes along the bank instead
@@ -11,7 +11,7 @@ export const MoveLife = {
     if (landH(p.x, p.z) < .004) { const n = Math.abs(d) + .002; p.x += ox / r * n; p.z += oz / r * n; if (landH(p.x, p.z) < .004) { p.x = ox; p.z = oz; } }
   },
   // a small jump for animals on foot; the height is added on top of where the ground puts them
-  jumpUp(e) { if (e.hopY > 0 || !JUMP[e.kind] || e.munch > 0 || e.under > .2 || e.leap) return false; e.hopV = JUMP[e.kind] * (.65 + .35 * e.grow); e.hopY = .001; this.on.flutter && e.kind === 'rabbit' && this.witness(e); return true; },
+  jumpUp(e) { if (e.hopY > 0 || !JUMP[e.kind] || e.munch > 0 || e.leap) return false; e.hopV = JUMP[e.kind] * (.65 + .35 * e.grow); e.hopY = .001; this.on.flutter && e.kind === 'rabbit' && this.witness(e); return true; },
   stepJump(e, dt) { if (!(e.hopY > 0)) return; e.hopV -= 9.81 * dt; e.hopY = Math.max(0, e.hopY + e.hopV * dt); e.pos.y += e.hopY; },
 
   // on a face too steep to stand on, a bird slips down to where it can

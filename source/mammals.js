@@ -7,7 +7,7 @@ import { T } from './tuning.js';
 
 const V = new THREE.Vector3(), o3 = new THREE.Object3D(), MID = COVES.reduce((a, b) => a + b) / COVES.length, damp = (k, dt) => 1 - Math.exp(-k * dt);
 const turn = (a, b, k) => { let d = (b - a) % 6.28319; if (d > Math.PI) d -= 6.28319; if (d < -Math.PI) d += 6.28319; return a + d * k; };
-export const FOX_PREY = ['bass', 'duck', 'rabbit', 'mouse', 'gopher', 'bird', 'frog'];
+export const FOX_PREY = ['bass', 'duck', 'squirrel', 'rabbit', 'mouse', 'bird', 'frog'];
 const K = {}; const fur = () => K.fur ||= patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, side: THREE.DoubleSide }));
 
 // ---------- rabbit ----------

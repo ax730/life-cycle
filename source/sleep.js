@@ -6,17 +6,17 @@ import { landH, shoreDist, rr } from './world.js';
 const night = (t, e) => e.dark, V = new THREE.Vector3();
 // hawks, ravens, songbirds, owls, bats, ducks, butterflies and dragonflies go to roost in their own files
 const SLEEP = {
-  fox: t => t > .07 && t < .6, mouse: t => t > .08 && t < .6, rabbit: t => (t > .2 && t < .5) || t > .88, gopher: night, snake: night, lizard: night, caterpillar: night,
+  fox: t => t > .07 && t < .6, mouse: t => t > .08 && t < .6, rabbit: t => (t > .2 && t < .5) || t > .88, snake: night, lizard: night, caterpillar: night,
   frog: t => t > .9 || t < .03, tadpole: night, bass: night,
 };
 export const SleepLife = {
   dozes(e) {
     const f = SLEEP[e.kind]; let z = false;
     if (e.kind === 'snake' && e.prey && this.env.dark) { e.prey = null; e.poise = 0; } // night ends the hunt
-    if (f && !e.leaving && this.env.t !== undefined && f(this.env.t, this.env) && !(e.wake > this.t)) z = !(e.fear > 0 || e.prey || e.munch > 0 || e.leap || e.lunge || e.climb || e.tunnel || e.up || e.st > 0 || (e.kind === 'frog' && e.state === 'air') || (e.kind === 'caterpillar' && !e.plant));
+    if (f && !e.leaving && this.env.t !== undefined && f(this.env.t, this.env) && !(e.wake > this.t)) z = !(e.fear > 0 || e.prey || e.munch > 0 || e.leap || e.lunge || e.climb || e.up || e.st > 0 || (e.kind === 'frog' && e.state === 'air') || (e.kind === 'caterpillar' && !e.plant));
     if (z !== !!e.asleep) { e.asleep = z; if (z) { e.eggs = e.goal = e.bite = e.bug = e.watch = e.snack = null; e.out = e.nap = false; e.bedD = undefined; e.bedT = 0; } else { e.rest = 0; e.bed = null; e.timer = rr(0, 4); } } return z;
   },
-  // Nobody sleeps in the open: each has a bed under a bush, in a crack or hollow, among the reeds, under a lily pad or in a burrow.
+  // Nobody sleeps in the open: each has a bed under a bush, in a crack or hollow, among the reeds, or under a lily pad.
   bedFor(e) {
     const W = this.W, dist = q => Math.hypot(q.x - e.pos.x, q.z - e.pos.z), low = (l, f) => { let b = null, bd = 1e9; for (const q of l) { const d = f(q); if (d < bd) { bd = d; b = q; } } return b; }, at = (q, k) => ({ x: q.x, z: q.z, near: q.r * k });
     const fam = this.familyBed(e); if (fam) return fam;
@@ -24,7 +24,6 @@ export const SleepLife = {
       case 'fox': { // under the biggest bushes away from the pond, each fox at a place of its own
         const used = this.of('fox').filter(f => f !== e).map(f => f.bed), l = W.solids.filter(q => q.bush && !q.den && q.r > .3 && shoreDist(q.x, q.z) > 9 && !used.some(u => u && Math.hypot(u.x - q.x, u.z - q.z) < 9)); const q = low(l, q => dist(q) * .5 - q.r * 30) || this.cover(e.pos).bush; return at(q, .35); }
       case 'mouse': case 'rabbit': return at(e.home, .4);
-      case 'gopher': return { x: e.home.x, z: e.home.z, near: .09 };
       case 'lizard': { // in a crack at the foot of its own rock, if no bush is close
         const c = this.cover(e.pos), k = low(W.rocks.filter(q => q.r > .25), q => dist(q) - q.r); if (c.d < 1.5 || !k) return at(c.bush, .5); const a0 = Math.atan2(e.pos.x - k.x, e.pos.z - k.z); for (let i = 0; i < 14; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .45, sx = Math.sin(a), sz = Math.cos(a); for (let d = k.r * .55; d < k.r + .7; d += .05) { const x = k.x + sx * d, z = k.z + sz * d; if (W.climb(x, z) - landH(x, z) < .035) { if (landH(x, z) > .02) return { x, z, near: .1, rock: k }; break; } } } return at(c.bush, .5); }
       case 'snake': return at(this.cover(e.pos).bush, .5);

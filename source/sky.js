@@ -39,7 +39,7 @@ const lum = c => c.r * .25 + c.g * .65 + c.b * .1, rnd = (a, b) => a + Math.rand
 
 export class Sky {
   constructor(scene, renderer, W) {
-    Object.assign(this, { scene, renderer, W, t: CLOCK.start.t, dayN: CLOCK.start.season * CLOCK.daysPerSeason, hold: { season: null, time: null, weather: null }, weather: 'Clear', left: CLOCK.start.clearFor, w: [1, 0, 0, 0], now: { ...WEATHER.Clear, storm: 0, mist: 0 }, flash: 0, bolt: 8, thunder: [], dir: new THREE.Vector3(), farDir: new THREE.Vector3(), farAge: 9, envAge: 99, envKey: 0, frame: 0, on: {}, seasonNow: CLOCK.start.season, goal: null });
+    Object.assign(this, { scene, renderer, W, t: CLOCK.start.t, dayN: CLOCK.start.season * CLOCK.daysPerSeason, hold: { season: null, time: null, weather: null }, weather: 'Clear', left: CLOCK.start.clearFor, w: [1, 0, 0, 0], now: { ...WEATHER.Clear, storm: 0, mist: 0 }, flash: 0, bolt: 8, thunder: [], dir: new THREE.Vector3(), farDir: new THREE.Vector3(), farAge: 9, envAge: 99, envKey: 0, frame: 0, on: {}, seasonNow: CLOCK.start.season, goal: null, chill: 0, dusted: 0 });
     this.pm = new THREE.PMREMGenerator(renderer); this.zen = new THREE.Color(); this.hor = new THREE.Color(); this.sunC = new THREE.Color(); this.tmp = new THREE.Color(); this.air = new THREE.Color();
     this.particles(); this.w = this.weights(); this.update(0, null, true);
   }
@@ -48,14 +48,16 @@ export class Sky {
   get through() { return this.hold.season === null ? ((this.dayN % CLOCK.daysPerSeason) + this.t) / CLOCK.daysPerSeason : .4; } // 0 to 1 through the season
   get part() { for (const k in CLOCK.parts) if (this.t < CLOCK.parts[k][1]) return k; return 'night'; }
   get clock() { const p = CLOCK.parts, t = this.t, f = (a, h0, h1) => h0 + (t - a[0]) / (a[1] - a[0]) * (h1 - h0), h = (t < .1 ? f(p.dawn, 5, 7) : t < .6 ? f(p.day, 7, 19) : t < .7 ? f(p.twilight, 19, 21) : f(p.night, 21, 29)) % 24, m = Math.floor(h * 6) * 10 % 60; return ((Math.floor(h) + 11) % 12 + 1) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); }
-  get wetName() { return this.season === 3 && (this.weather === 'Rain' || this.weather === 'Storm') ? 'Snow' : this.weather; }
+  get wetName() { return (this.season === 3 || this.flurry) && (this.weather === 'Rain' || this.weather === 'Storm') ? 'Snow' : this.weather; }
   get label() { return SEASONS[this.season] + (this.hold.season === null ? ', day ' + (this.dayN % CLOCK.daysPerSeason + 1) : '') + ' · ' + this.clock + ' · ' + this.wetName; }
   get dark() { return this.lit < .3; }
-  get raining() { return this.now.wet > .25 && this.cold < .5; }
+  get raining() { return this.now.wet > .25 && this.cold < .5 && this.chill < .5; }
   // ----- choosing -----
   setSeason(i) { const was = this.season; if (i !== null && i !== undefined) { this.hold.season = i; this.dayN = i * CLOCK.daysPerSeason + 1; } else this.hold.season = null; this.quick = 4; if (this.season !== was) { this.seasonNow = this.season; this.on.season?.(this.season, true); } }
   setTime(t) { this.hold.time = t; this.goal = t; }
-  setWeather(k) { this.hold.weather = k; if (k) this.weather = k; else this.left = rnd(50, 110); this.quick = 4; }
+  setWeather(k) { this.hold.weather = k; this.flurry = false; if (k) this.weather = k; else this.left = rnd(50, 110); this.quick = 4; }
+  // a short snowfall in autumn: it whitens the open meadow in patches, somewhere else each time, and is soon gone
+  snowfall() { this.flurry = true; this.weather = 'Rain'; this.left = rnd(50, 80); this.W.snowPatches(); }
   weights() { const w = [0, 0, 0, 0], s = this.season; if (this.hold.season !== null) { w[s] = 1; return w; } const k = smooth(.84, 1, this.through); w[s] = 1 - k; w[(s + 1) % 4] = k; return w; }
 
   update(dt, cam, first = false) {
@@ -65,8 +67,9 @@ export class Sky {
     else if (this.hold.time === null) { this.t += dt / CLOCK.day; if (this.t >= 1) { this.t -= 1; if (this.hold.season === null) this.dayN = (this.dayN + 1) % (CLOCK.daysPerSeason * 4); this.on.day?.(); } }
     if (this.season !== this.seasonNow) { this.seasonNow = this.season; this.on.season?.(this.season, false); }
     // weather
-    if (this.hold.weather === null && (this.left -= dt) < 0) { let r = Math.random(); const o = ODDS[this.season], n = Object.keys(WEATHER); let i = 0; while (i < 4 && (r -= o[i]) > 0) i++; this.weather = n[i]; this.left = rnd(80, 200); }
+    if (this.hold.weather === null && (this.left -= dt) < 0) { let r = Math.random(); const o = ODDS[this.season], n = Object.keys(WEATHER); let i = 0; while (i < 4 && (r -= o[i]) > 0) i++; this.weather = n[i]; this.left = rnd(80, 200); if (this.flurry) { this.flurry = false; if (this.weather === 'Rain' || this.weather === 'Storm') this.weather = 'Cloudy'; } else if (this.season === 2 && (this.hold.season === 2 || this.through > .35) && Math.random() < .17) this.snowfall(); }
     const tg = WEATHER[this.weather], k = first ? 1e9 : this.quick > 0 ? 1.4 : .12, now = this.now; for (const p of ['cloud', 'grey', 'fog', 'wet', 'wind']) now[p] = ease(now[p], tg[p], k, dt || 1); for (const p of ['storm', 'mist']) now[p] = ease(now[p], tg[p] || 0, k, dt || 1);
+    if (this.flurry && this.season !== 2) this.flurry = false; this.chill = ease(this.chill, this.flurry ? 1 : now.wet < .08 || this.weather === 'Rain' || this.weather === 'Storm' ? 0 : this.chill, .5, dt); const down = this.chill > .5 && now.wet > .25; this.dusted = clamp(this.dusted + dt * (down ? 1 / 45 : this.cold > .5 ? 0 : -1 / 70), 0, 1);
     const w2 = this.weights(); for (let i = 0; i < 4; i++) this.w[i] = first ? w2[i] : this.quick > 0 ? ease(this.w[i], w2[i], 1.5, dt) : ease(this.w[i], w2[i], .5, dt);
     const mix = key => LOOK.reduce((s, l, i) => s + l[key] * this.w[i], 0), mix3 = (key, o) => o.set(...[0, 1, 2].map(j => LOOK.reduce((s, l, i) => s + l[key][j] * this.w[i], 0)));
     // sun and moon
@@ -91,7 +94,7 @@ export class Sky {
     const cl = lum(this.hor); U.uClLit.value.copy(this.hor).lerp(tmp.setRGB(1.12, 1.07, 1), lit * (1 - g)).multiplyScalar(lerp(.85, 1.02, lit) * (1 - .25 * st)); U.uClDark.value.setRGB(cl * .8, cl * .84, cl * .92).multiplyScalar(lerp(1, .62, g * lit) * (1 - .35 * st));
     const haze = clamp((now.fog - .006) * 17, .08, 1); S('uHaze', haze); this.W.fogAir.copy(this.air); if (fl > .01) this.W.fogAir.lerp(tmp.setRGB(.6, .65, .75), fl * .45); this.W.mistK = now.mist || 0; this.W.airD = now.fog + .004 * (this.part === 'dawn' ? 1 : 0); U.uAirC.value.copy(this.W.fogAir);
     S('uLit', Math.max(.035, lit) + fl * .4); S('uSunK', sunK); U.uSunC.value.copy(day ? this.sunC : tmp.setRGB(.5, .66, 1)).multiplyScalar(day ? sunK : moonK * .28); U.uAmb.value.copy(this.zen).lerp(this.hor, .6).multiplyScalar(1.05).addScalar(fl * .5);
-    S('uWind', now.wind); U.uWindT.value += dt * (.75 + .65 * now.wind); S('uRain', this.cold < .5 ? now.wet : 0); S('uWet', ease(U.uWet.value, this.raining ? 1 : 0, this.raining ? .12 : .03, dt));
+    S('uWind', now.wind); U.uWindT.value += dt * (.75 + .65 * now.wind); S('uRain', this.cold < .5 ? now.wet * (1 - this.chill) : 0); S('uDust', smooth(0, 1, this.dusted)); S('uWet', ease(U.uWet.value, this.raining ? 1 : 0, this.raining ? .12 : .03, dt));
     const snowing = cold > .5 && now.wet > .25; S('uSnow', cold * (snowing ? 1 : .86)); S('uIce', smooth(.35, 1, cold)); S('uLeaf', mix('leaf')); S('uFall', clamp(mix('fall'), 0, 1)); mix3('leafT', U.uLeafT.value); mix3('grass', U.uGrassT.value); S('uGrassH', mix('h')); mix3('ground', U.uGroundT.value); S('uLily', mix('lily')); mix3('reed', U.uReedT.value);
     const tr = this.W.treeline.material.color, v3 = mix3('trees', this.v3 ||= new THREE.Vector3()), tl2 = lerp(.07, 1, lit) * (1 - .15 * g); tr.setRGB(v3.x * tl2, v3.y * tl2, v3.z * tl2); this.W.wetDim = lerp(.13, 1, smooth(0, .9, lit)); this.W.shaftK = sunK * (1 - U.uIce.value); for (const m of this.W.lilyMeshes) m.visible = U.uLily.value > .04;
     // soft light from the sky is redrawn only when it has really changed
@@ -116,7 +119,7 @@ export class Sky {
   }
   fallParticles(dt, cam, snowing, lit, drop) {
     const dry = cam.position.y > 0, set = (o, a) => { o.material.uniforms.uT.value += dt; o.material.uniforms.uAmt.value = a; o.visible = dry && a > .01; }; const wet = this.now.wet;
-    set(this.rain, this.cold < .5 ? wet : 0); set(this.snow, this.cold >= .5 ? Math.min(1, wet * 1.3) : 0); set(this.leaf, drop * (.25 + .3 * this.now.wind));
+    set(this.rain, this.cold < .5 ? wet * (1 - this.chill) : 0); set(this.snow, Math.min(1, wet * 1.3) * (this.cold >= .5 ? 1 : this.chill)); set(this.leaf, drop * (.25 + .3 * this.now.wind));
     const h = this.hit, on = dry && this.raining; this.hits.visible = on; if (!on) return; for (let i = 0; i < h.n; i++) if ((h.life[i] -= dt) < 0) { h.life[i] = rnd(.05, .16); const r = .3 + Math.pow(Math.random(), .7) * 4, a = Math.random() * 6.283, x = cam.position.x + Math.cos(a) * r, z = cam.position.z + Math.sin(a) * r, y = this.W.ground(x, z, 0); h.p[i * 3] = x; h.p[i * 3 + 1] = (shoreDist(x, z) < 0 && y < 0 ? 0 : y) + rnd(.003, .02); h.p[i * 3 + 2] = z; } this.hits.geometry.attributes.position.needsUpdate = true; this.hits.material.color.setRGB(.6, .7, .78).multiplyScalar(.15 + .85 * lit);
   }
 }

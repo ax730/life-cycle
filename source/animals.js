@@ -173,7 +173,7 @@ export function makeDragonfly() {
 
 // ---------- eggs ----------
 export function makeEggs(n = 170) {
-  const root = new THREE.Group(), jelly = new THREE.InstancedMesh(new THREE.SphereGeometry(.085, 12, 8), patch(new THREE.MeshPhysicalMaterial({ color: 0xcfe0c4, transparent: true, opacity: .33, roughness: .05, clearcoat: 1, depthWrite: false })), n), yolk = new THREE.InstancedMesh(new THREE.SphereGeometry(.024, 8, 6), patch(new THREE.MeshStandardMaterial({ color: 0x17130c, roughness: .5 })), n);
+  const root = new THREE.Group(), jelly = new THREE.InstancedMesh(new THREE.SphereGeometry(.085, 9, 6), patch(new THREE.MeshPhysicalMaterial({ color: 0xcfe0c4, transparent: true, opacity: .33, roughness: .05, clearcoat: 1, depthWrite: false })), n), yolk = new THREE.InstancedMesh(new THREE.SphereGeometry(.024, 6, 4), patch(new THREE.MeshStandardMaterial({ color: 0x17130c, roughness: .5 })), n);
   const pts = []; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * .85; pts.push([Math.cos(a) * r, (Math.random() - .5) * .5 * (1.1 - r), Math.sin(a) * r, Math.random() * 6]); }
   root.add(yolk, jelly); jelly.renderOrder = 3; const o = new THREE.Object3D();
   return { root, pose(t, age) { pts.forEach((p, i) => { o.position.set(p[0], p[1] + Math.sin(t + p[3]) * .02, p[2]); o.rotation.set(0, p[3] + Math.sin(t * 2 + p[3]) * age, 0); o.scale.setScalar(1); o.updateMatrix(); jelly.setMatrixAt(i, o.matrix); o.scale.set(1 - age * .25, 1 - age * .2, 1 + age * 1.3); o.updateMatrix(); yolk.setMatrixAt(i, o.matrix); }); jelly.instanceMatrix.needsUpdate = yolk.instanceMatrix.needsUpdate = true; if (!jelly.boundingSphere) { jelly.computeBoundingSphere(); yolk.computeBoundingSphere(); } } };

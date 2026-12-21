@@ -5,22 +5,24 @@ import { COVES, shoreR, shoreDist, landH, bare, longGrass, clamp, rr } from './w
 import { bodyLength, nameOf } from './sim.js';
 import { T } from './tuning.js';
 import { BIRDS } from './bird.js';
+import { surf } from './squirrel.js';
 import { FLIES, HOST, PLANT_NAMES } from './butterfly.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), A = V(), B = V();
 const MID = COVES.reduce((a, b) => a + b) / COVES.length;
+const SF = {};
 const inward = p => Math.atan2(-p.x, -p.z); // heading from the bank toward open water
 const around = (p, ang, d, up) => V(p.x + Math.sin(ang) * d, p.y + up, p.z + Math.cos(ang) * d);
 const go = (e, to, k = 1) => { e.move.copy(to).sub(e.pos); const d = e.move.length(); e.move.multiplyScalar(k / Math.max(d, .02)); return d; };
 
 export class Director {
-  constructor(sim, W, ui) { Object.assign(this, { sim, W, ui, i: -1, t: 0, slow: 1, want: 1, pos: V(), look: V(), leads: [], wet: false, size: 2.5, cast: [], cycles: 0 }); this.order = ['open', 'eggs', 'graze', 'stalk', 'school', 'lurk', 'grow', 'climb', 'hunt', 'ambush', 'bask', 'coil', 'chase', 'song', 'family', 'rocks', 'peck', 'soar', 'stoop', 'giant', 'nibble', 'pounce', 'croak', 'thicket', 'burrow', 'bloom', 'nectar', 'spider', 'leafing', 'emerge', 'damp', 'ducks', 'creep', 'lay', 'chorus', 'glow', 'bats', 'hoot', 'swoop', 'forage', 'shelter', 'fall', 'winter', 'snowmouse', 'ice', 'sleep', 'start']; } // 'start' only plays behind the closed field guide
+  constructor(sim, W, ui) { Object.assign(this, { sim, W, ui, i: -1, t: 0, slow: 1, want: 1, pos: V(), look: V(), leads: [], wet: false, size: 2.5, cast: [], cycles: 0 }); this.order = ['open', 'eggs', 'graze', 'stalk', 'school', 'lurk', 'grow', 'climb', 'hunt', 'ambush', 'bask', 'coil', 'chase', 'song', 'family', 'rocks', 'peck', 'soar', 'stoop', 'giant', 'nibble', 'pounce', 'oak', 'acorns', 'croak', 'thicket', 'bloom', 'nectar', 'spider', 'leafing', 'emerge', 'damp', 'ducks', 'creep', 'lay', 'chorus', 'glow', 'bats', 'hoot', 'swoop', 'forage', 'shelter', 'fall', 'winter', 'snowmouse', 'ice', 'sleep', 'start']; } // 'start' only plays behind the closed field guide
   say(s) { this.ui.caption(s); }
   take(e, safe = true) { e.staged = true; e.safe = safe; e.leaving = false; this.cast.push(e); return e; }
   free() { for (const e of this.cast) { e.staged = false; e.safe = null; e.hunt = false; e.prey = null; e.goal = null; e.timer = 0; if (e.rest > 2) e.rest = 2; if (e.kind === 'larva') e.cool = Math.max(e.cool, 0); } this.cast = []; for (const a of this.pins || []) a.pin = false; for (const c of this.sim.crickets) c.hold = false; this.pins = []; }
   lead(...l) { this.leads = l.filter(e => e && !e.gone); this.ui.leads(this.leads); }
   // which scenes are true to the season, the hour and the weather
-  fits(k) { const { season: s, dark, raining, through: p } = this.sim.env, out = dark || raining; const at = k => !!this.sim.placeOf(k); return { rocks: at('pile') && !out && (s < 2 || (s === 2 && p < .6)), giant: at('log') && !raining, thicket: at('berry') && !out && s < 3, bloom: at('flowers') && !out && s < 2, damp: at('seep') && !out && s < 3, creep: !out && (s < 2 || (s === 2 && p < .6)), school: !dark && s < 3, lurk: !dark && s < 3, open: s < 3, eggs: s < 2, graze: s < 2, stalk: s < 2 || (s === 2 && p < .6), grow: s < 2, climb: s < 2, hunt: !out && (s < 2 || (s === 2 && p < .6)), ambush: !out && (s < 2 || (s === 2 && p < .6)), bask: !out && (s < 2 || (s === 2 && p < .6)), coil: !out && (s < 2 || (s === 2 && p < .6)), chase: !out && (s < 2 || (s === 2 && p < .6)), ducks: !dark && s < 2, bats: dark && !raining && s < 3, nectar: !out && s < 2, spider: !raining && !!this.sim.webs?.length && (s < 2 || (s === 2 && p < .6)), leafing: !raining && s < 2, emerge: !raining && s < 2, croak: !out, burrow: !raining, nibble: !raining, pounce: !raining, soar: !out, stoop: !out, hoot: dark && !raining, swoop: dark && !raining, glow: this.sim.fireflyTime(), song: !out && s < 2, family: !out && s < 2, peck: !out && s < 3, lay: s < 2, chorus: dark && !raining && s < 2, shelter: raining && (s < 2 || (s === 2 && p < .6)), fall: s === 2, winter: s === 3, forage: dark && !raining && s < 3, snowmouse: s === 3, ice: s === 3, sleep: s === 3 }[k]; }
+  fits(k) { const { season: s, dark, raining, through: p } = this.sim.env, out = dark || raining; const at = k => !!this.sim.placeOf(k); return { rocks: at('pile') && !out && (s < 2 || (s === 2 && p < .6)), giant: at('log') && !raining, thicket: at('berry') && !out && s < 3, bloom: at('flowers') && !out && s < 2, damp: at('seep') && !out && s < 3, creep: !out && (s < 2 || (s === 2 && p < .6)), school: !dark && s < 3, lurk: !dark && s < 3, open: s < 3, eggs: s < 2, graze: s < 2, stalk: s < 2 || (s === 2 && p < .6), grow: s < 2, climb: s < 2, hunt: !out && (s < 2 || (s === 2 && p < .6)), ambush: !out && (s < 2 || (s === 2 && p < .6)), bask: !out && (s < 2 || (s === 2 && p < .6)), coil: !out && (s < 2 || (s === 2 && p < .6)), chase: !out && (s < 2 || (s === 2 && p < .6)), ducks: !dark && s < 2, bats: dark && !raining && s < 3, nectar: !out && s < 2, spider: !raining && !!this.sim.webs?.length && (s < 2 || (s === 2 && p < .6)), leafing: !raining && s < 2, emerge: !raining && s < 2, croak: !out, nibble: !raining, pounce: !raining, oak: !out && s < 3, acorns: !out && s > 1, soar: !out, stoop: !out, hoot: dark && !raining, swoop: dark && !raining, glow: this.sim.fireflyTime(), song: !out && s < 2, family: !out && s < 2, peck: !out && s < 3, lay: s < 2, chorus: dark && !raining && s < 2, shelter: raining && (s < 2 || (s === 2 && p < .6)), fall: s === 2, winter: s === 3, forage: dark && !raining && s < 3, snowmouse: s === 3, ice: s === 3, sleep: s === 3 }[k]; }
   next(n) { this.free(); if (n === undefined) { n = this.i; let k = 0; do n = n + 1 >= this.order.length ? 1 : n + 1; while (!this.fits(this.order[n]) && ++k < this.order.length); if (!this.fits(this.order[n])) n = 0; } this.i = n; this.t = 0; this.want = this.slow = 1; this.phase = 0; this.s = {}; this.leads = []; this.size = 2.5; this[this.order[this.i] + '_in'](this.s); this.cut = true; this.ui.cut(); this.frame(0); }
   stop() { this.free(); this.slow = this.want = 1; this.leads = []; }
   update(dt) { // called before the pond moves
@@ -279,6 +281,29 @@ export class Director {
   glow_in(s) { this.size = 6; this.lead(); this.say('Fireflies. Each flash is a male calling to a mate down in the grass.'); this.glow(s, 0, 0); }
   glow(s, dt, t) { const k = Math.min(1, t / 14), a = MID + .34 - k * .3, r = shoreR(a) + 6.5 - k * 1.2, x = Math.cos(a) * r, z = Math.sin(a) * r; this.shot(V(x, Math.max(landH(x, z), 0) + 1.15 - k * .35, z), V(Math.cos(MID - .1) * (shoreR(MID) + .5), .75, Math.sin(MID - .1) * (shoreR(MID) + .5)), false, 6); return t > 14; }
 
+  // ----- the squirrel and the oak -----
+  squirrel(p) { const S = this.sim, e = this.take(this.any('squirrel', q => q.grow > .8 && !(q.nurse > 0), () => S.addSquirrel())); S.outOfNest(e); Object.assign(e, { on: null, fling: null, fear: 0, dig: 0, munch: 0, hold: false, carry: false, speed: 0, base: undefined, steer: null, ab: null }); e.off?.set(0, 0, 0); e.pos.copy(p); return e; }
+  oak_in(s) {
+    const o = this.sim.W.oak, S = this.sim, K = o.limbs.filter(l => l.depth === 1).sort((a, b) => a.at - b.at)[Math.floor(rr(0, 3))]; surf(K, .5, 0, SF); const out = Math.atan2(SF.c.x - o.x, SF.c.z - o.z); s.v = out + (Math.random() < .5 ? .9 : -.9); const g = around(V(o.x, 0, o.z), s.v, 3.6, 0); g.y = landH(g.x, g.z);
+    s.e = this.squirrel(g); s.e.yaw = s.v + Math.PI; s.to = { L: K, t: .5 }; s.look = g.clone().add(V(0, .3, 0)); this.lead(s.e); this.say('A fox squirrel, and the one oak in the meadow. Its claws hold on any bark, upward and downward.'); this.oak(s, 0, 0);
+  }
+  oak(s, dt, t) {
+    const e = s.e, S = this.sim; e.move.set(0, 0, 0); e.dash = !this.phase && Math.sin(t * 1.4) > -.5; if (t > .8 && !this.phase && !e.fling && S.sqGo(e, s.to)) this.when(0, true, () => this.say(S.env.season === 2 ? 'Up here no fox can follow. From this branch it watches the acorns fall.' : 'Up here no fox can follow. It sits with its tail over its back, and looks down on the meadow.'));
+    s.look.lerp(A.copy(e.pos).addScaledVector(e.n, .12), .13); const c = around(s.look, s.v, e.on ? 2 : 2.7, e.on ? e.on.L.depth ? .6 : .3 : 1.1); this.shot(c, s.look.clone(), false, 2.4); return (this.phase && this.after(5)) || t > 24;
+  }
+  acorns_in(s) {
+    const S = this.sim; s.snow = S.env.season === 3; const l = Array.from({ length: 24 }, () => S.underOak(V()).clone()).filter(p => this.sim.W.solids.every(q => Math.hypot(q.x - p.x, q.z - p.z) > q.r + 1.1) && !longGrass(p.x, p.z)); s.p = this.clearest(l.length ? l : [S.underOak(V()).clone()], p => { this.side(p, 1.5, .4); this.score = this.sideScore; }); s.v = this.side(s.p, 1.5, .4); s.a = s.v + 1.5; const at = k => { const x = s.p.x + Math.sin(s.a) * k, z = s.p.z + Math.cos(s.a) * k; return V(x, landH(x, z), z); }; s.at = at;
+    s.e = this.squirrel(at(-1.3)); s.e.yaw = s.a; if (s.snow) s.o = S.buryAt(at(-.2)); else { const [a, b] = S.acorns; for (const [q, k] of [[a, -.35], [b, .15]]) { q.pos.copy(at(k)); q.dead = q.y = q.v = 0; q.fresh = true; } s.o = a; s.b = b; } s.look = at(-.6).add(V(0, .16, 0)); this.lead(s.e); this.say(s.snow ? 'Midday in winter. The squirrel buried hundreds of acorns in autumn, and now it is hungry.' : 'Autumn, and the oak is dropping its acorns. The squirrel eats some at once.'); this.acorns(s, 0, 0);
+  }
+  acorns(s, dt, t) {
+    const e = s.e, S = this.sim; e.move.set(0, 0, 0); e.dash = false; const go = p => { const d = S.toward(e, p); if (d < .5) e.move.multiplyScalar(.6); return d; };
+    if (s.snow) { if (!this.phase && t > .8) { if (e.dig > 0 || go(s.o.pos) < .17) { e.move.set(0, 0, 0); e.dig = (e.dig || 0) + dt; if (e.dig > 3.4) this.when(0, true, () => { S.digUp(e, s.o); e.munch = 7; this.say('It smells them through the snow, its own and those of others.'); }); } } }
+    else if (!this.phase) { if (t > .8 && go(s.o.pos) < .13) this.when(0, true, () => { S.takeAcorn(e, s.o); e.munch = 5; }); }
+    else if (this.phase === 1) { if (!(e.munch > 0) && go(s.b.pos) < .13) this.when(1, true, () => { S.takeAcorn(e, s.b, true); this.say('The others it hides, one by one, for the winter. Those it forgets may grow into oaks.'); }); }
+    else if (this.phase === 2) { if (e.dig > 0 || go(s.at(1)) < .15) { e.move.set(0, 0, 0); e.dig = (e.dig || 0) + dt; if (e.dig > 3.2) this.when(2, true, () => S.buryIt(e)); } }
+    s.look.lerp(A.copy(e.pos).setY(e.pos.y + .15), .05); this.shot(around(s.look, s.v + t * .008, 1.35, .3), s.look.clone(), false, 3); return s.snow ? this.phase && this.after(6.5) : this.phase === 3 && this.after(2) || t > 40;
+  }
+
   // ----- the rabbit and the fox -----
   clearing(need = .8) { const open = this.W.open.filter(([x, z]) => bare(x, z) > .75 && shoreDist(x, z) < 15 && this.W.solids.every(q => Math.hypot(q.x - x, q.z - z) > q.r + need)); const [x, z] = open[Math.floor(Math.random() * open.length)]; return V(x, landH(x, z), z); }
   nibble_in(s) {
@@ -300,15 +325,11 @@ export class Director {
     s.look.lerp(A.copy(s.p).lerp(e.pos, this.phase === 2 ? .85 : .55).add(V(0, .2, 0)), .07); this.shot(around(s.look, s.v + t * .008, this.phase ? 2.0 : 2.5, .42), s.look.clone(), false, 3); return this.phase === 2 && this.after(5);
   }
 
-  // ----- the raven and the gopher -----
+  // ----- the raven -----
   croak_in(s) {
     const p = this.clearing(); s.a = rr(0, 6.28); const at = k => { const x = p.x + Math.sin(s.a) * k, z = p.z + Math.cos(s.a) * k; return V(x, landH(x, z), z); }; s.e = this.hawk('raven'); s.e.forage = null; s.e.pos.copy(at(-5)).add(V(0, 2.6, 0)); s.e.yaw = s.a; s.e.vel.set(Math.sin(s.a) * 5, -.5, Math.cos(s.a) * 5); s.food = this.sim.seeds.slice(8, 11); s.food.forEach((q, i) => { q.dead = 0; q.fresh = true; q.pos.copy(at(i * .62)); }); s.i = 0; s.look = at(0).add(V(0, .25, 0)); s.v = this.view(at(.4), s.a + 1.25, 1.7, .4, .8); this.lead(s.e); this.say(this.sim.env.season === 3 ? 'A raven. It finds something to eat even in deep winter.' : 'A raven, one of the cleverest birds there is. It eats almost anything.'); this.croak(s, 0, 0);
   }
   croak(s, dt, t) { const e = s.e, q = s.food[s.i]; e.move.set(0, 0, 0); if (q) { if (this.sim.ravenTake(e, q, 'seed', dt || .016) === 'ate') { e.munch = 1.5; s.i++; } } else if (t > 11.5) { if (!s.up) { s.up = true; this.sim.on.scream?.(e); this.sim.hawkUp(e); } e.move.set(Math.sin(s.a), .45, Math.cos(s.a)); } if (e.state === 'ground') s.look.lerp(A.copy(e.pos).setY(e.pos.y + .24), .05); else if (t > 11.5) s.look.lerp(e.pos, .04); this.shot(around(s.look, s.v + Math.min(t, 11) * .012, 1.6, .28), s.look.clone(), false, 3); return t > 14.5; }
-  burrow_in(s) {
-    const l = this.sim.burrows; s.b = this.clearest([...l], q => this.view(V(q.x, q.y, q.z), inward(q), .95, .2, 3)); s.p = V(s.b.x, s.b.y, s.b.z); s.v = this.view(s.p, inward(s.b), .95, .2, 3); s.e = this.take(this.any('gopher', g => g.grow > .8, () => this.sim.addGopher())); s.e.pos.copy(s.p); Object.assign(s.e, { under: 1, tunnel: null, munch: 0, fear: 0, home: s.b, base: undefined, yaw: s.v + .5 }); s.e.vel.set(0, 0, 0); s.a = s.v + .75; s.food = this.sim.clovers[4]; s.food.dead = 0; s.food.fresh = true; s.food.pos.copy(around(s.p, s.a, .55, 0)); s.food.pos.y = landH(s.food.pos.x, s.food.pos.z); s.look = s.p.clone().add(V(0, .06, 0)); this.lead(s.e); this.say('A pile of fresh soil, and the gopher that dug it. It comes up for a moment only.'); this.burrow(s, 0, 0);
-  }
-  burrow(s, dt, t) { const e = s.e; e.move.set(0, 0, 0); e.dash = false; if (t > 2 && !this.phase && !(e.munch > 0)) { if (this.sim.toward(e, s.food.pos) < this.sim.gopherReach(e)) { e.move.set(0, 0, 0); this.sim.takeClover(e, s.food); e.munch = 4; this.when(0, true); } else e.move.multiplyScalar(.8); } if (this.phase === 1 && !(e.munch > 0)) { e.dash = true; if (this.sim.toward(e, s.p) < .07) e.move.set(0, 0, 0); this.when(1, e.under > .6 || this.after(10), () => this.say('Back down again. Its tunnels run from one mound to the next.')); } s.look.lerp(A.copy(e.pos).setY(Math.max(e.pos.y, s.p.y) + .05), .04); this.shot(around(s.look, s.v + t * .012, .92, .2), s.look.clone(), false, 3); return (this.phase === 2 && this.after(3.5)) || t > 24; }
 
   // ----- butterflies and their plants -----
   nectar_in(s) {

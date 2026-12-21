@@ -1,6 +1,6 @@
 <!-- © 2026 Ira Shain. All rights reserved. -->
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Life Cycle</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Life Cycle</title>
 <style>
 *{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#1d2a1a;color:#f3f1e2;font:500 15px/1.45 "Segoe UI",system-ui,sans-serif}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
@@ -56,6 +56,12 @@
 #foe{position:absolute;left:calc(var(--f)/2);top:50%;width:calc(var(--f)*.38);height:calc(var(--f)*.38);margin:calc(var(--f)*-.19);border-radius:50%;background-size:cover;background-position:center;border:3px solid #f0a04a;box-shadow:0 2px 7px rgba(6,12,4,.7);transition:transform .16s linear}#foe[hidden]{display:none}.hunted #foe{border-color:#e8321c}@media(prefers-reduced-motion:reduce){#me.hunted #face{animation:none;box-shadow:0 0 0 7px rgba(232,50,28,.45)}}#leap{display:none;width:120px;height:6px;border-radius:3px;margin-top:8px;background:rgba(12,20,8,.55);overflow:hidden}#leap.on{display:block}#leap i{display:block;height:100%;background:#fff3c4}
 #dial{display:none}.playing #dial,.guide #dial{display:block}.nohud:not(.guide) #dial{display:none}.guide #doc{display:none!important}#eaten{z-index:6}#veil{z-index:7}#dial{z-index:8}#title{z-index:9}#book{z-index:9}#loading{z-index:12}#book button:disabled{opacity:.45;cursor:default}.why{position:absolute;left:30px;bottom:82px;font-size:15.5px;color:#7a3c1c;font-weight:600;max-width:27em}
 @media(max-aspect-ratio:5/4){#title{top:10vh}#title h1{font-size:clamp(40px,8vw,76px)}#title h1 br{display:none}}
+
+/* ---------- fingers (tablets) ---------- */
+#touch{display:none}.touch.playing:not(.watch):not(.guide):not(.nohud) #touch{display:block}.touch,.touch body{overscroll-behavior:none}.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent}.touch #tips,.touch #tag,.touch #cross{display:none!important}
+#stick{position:fixed;left:max(24px,3.3vw,env(safe-area-inset-left));bottom:calc(var(--f) + max(16px,2.9vh) + 34px);width:clamp(132px,21vh,190px);aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(12,20,8,.28);z-index:4;touch-action:none}#stick i{position:absolute;inset:29%;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 2px 8px rgba(6,12,4,.5)}
+#pads{position:fixed;right:max(24px,2.4vw,env(safe-area-inset-right));bottom:calc(var(--b) + max(16px,2.9vh) + 78px);display:flex;gap:clamp(14px,2vh,24px);align-items:flex-end;z-index:4}#pads button{display:grid;justify-items:center;gap:7px;padding:0;border:0;background:none;color:#fff;font:600 clamp(16px,2.1vh,22px)/1.15 "Segoe UI",system-ui,sans-serif;text-shadow:0 1px 3px rgba(6,12,4,.95),0 0 10px rgba(6,12,4,.8);touch-action:none}#pads button[hidden]{display:none}#pads b{order:-1;max-width:9em;text-align:center;text-wrap:balance}#pads i{display:block;width:clamp(78px,12.5vh,108px);aspect-ratio:1;border-radius:50%;border:var(--ring) solid #fff;background:rgba(12,20,8,.42);box-shadow:0 2px 9px rgba(6,12,4,.45);transition:transform .1s,background .1s}#pads .held i{transform:scale(.93);background:rgba(255,255,255,.35)}#pad_act i{background:rgba(196,120,24,.82)}
+.touch #nav button{min-width:64px}.touch #dial{width:104px;height:104px}.touch #toast,.touch #hint{bottom:max(30px,4vh);max-width:calc(100vw - var(--f) - var(--b)*3 - 190px)}
 </style></head><body>
 <canvas id="view" tabindex="0"></canvas>
 <div class="hud" id="cross"></div><div class="hud" id="tag"></div><div class="hud" id="gain"></div>

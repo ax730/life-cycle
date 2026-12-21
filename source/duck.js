@@ -59,7 +59,7 @@ export function makeBat() {
 
 export const DuckLife = {
   initDucks() {
-    this.duckNests = []; for (let i = 0; i < 500 && this.duckNests.length < 9; i++) { const a = i < 250 ? MID + rr(-1, 1) : rr(0, 6.28), r = shoreR(a) + rr(.5, 1.6), x = Math.cos(a) * r, z = Math.sin(a) * r; if (landH(x, z) > .05 && this.W.solids.every(q => Math.hypot(q.x - x, q.z - z) > q.r + .35) && this.burrows.every(q => Math.hypot(q.x - x, q.z - z) > .6) && this.duckNests.every(q => Math.hypot(q.x - x, q.z - z) > 2.2)) this.duckNests.push({ x, y: landH(x, z), z }); } this.shallows = this.W.algae.filter(a => a.y > -.5); this.duckFamily();
+    this.duckNests = []; for (let i = 0; i < 500 && this.duckNests.length < 9; i++) { const a = i < 250 ? MID + rr(-1, 1) : rr(0, 6.28), r = shoreR(a) + rr(.5, 1.6), x = Math.cos(a) * r, z = Math.sin(a) * r; if (landH(x, z) > .05 && this.W.solids.every(q => Math.hypot(q.x - x, q.z - z) > q.r + .35) && this.duckNests.every(q => Math.hypot(q.x - x, q.z - z) > 2.2)) this.duckNests.push({ x, y: landH(x, z), z }); } this.shallows = this.W.algae.filter(a => a.y > -.5); this.duckFamily();
     const ray = new THREE.Raycaster(); this.hangs = []; for (const t of this.W.trees) for (const p of t.spots) { ray.set(V.set(p.x, p.y - 1.6, p.z), new THREE.Vector3(0, 1, 0)); ray.far = 1.7; const h = ray.intersectObject(t.wood, false)[0]; this.hangs.push({ x: p.x, y: (h ? h.point.y : p.y - .6) - .012, z: p.z, view: p.view, spot: p }); } for (let i = 0; i < T.start.bat; i++) this.addBat();
   },
   // a drake, a hen, and her ducklings behind her

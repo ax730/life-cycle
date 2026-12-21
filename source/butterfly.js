@@ -1,6 +1,7 @@
 // Three butterflies in one shape with three colourings, their caterpillars, and the four plants they live on.
 // Adults of all three drink from thistles. Each caterpillar eats one plant only. Red admirals also sip minerals from wet mud.
 import * as THREE from 'three';
+import { LOD, thinner } from './lod.js';
 import { patch, paint, canvas, fbm, rng, C, clamp, lerp, smooth, rr, landH, shoreR, shoreDist, bare, longGrass, COVES, EDGE } from './world.js';
 import { loft, limb, ball, join, mesh, withLocal } from './animals.js';
 import { T, NEED } from './tuning.js';
@@ -76,8 +77,8 @@ function flyGeo(coat) {
 }
 export function makeButterfly(coat) {
   const q = flyGeo(coat), root = new THREE.Group(), body = new THREE.Group(), w = [], tongue = new THREE.Group(); F.fur ||= patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide })); root.add(body); body.add(mesh(q.body, F.fur), tongue);
-  F.tongue ||= limb(.3, .008, .005, c => c.set('#2a1c12')); tongue.add(mesh(F.tongue, F.fur)); tongue.position.set(0, -.01, .33); for (const s of [-1, 1]) { const side = new THREE.Group(), a = new THREE.Group(); side.scale.x = s; a.position.set(.03, .055, .06); a.add(mesh(F.wing, q.top), mesh(F.wing, q.low)); side.add(a); body.add(side); w.push(a); }
-  return { root, pose({ flap, bank, pitch, sip }) { for (const a of w) a.rotation.z = flap; body.rotation.set(pitch + sip * .22, 0, bank); tongue.visible = sip > .05; tongue.rotation.x = 1.15; tongue.scale.setScalar(Math.max(.01, sip)); } };
+  F.tongue ||= limb(.3, .008, .005, c => c.set('#2a1c12')); tongue.add(mesh(F.tongue, F.fur)); tongue.position.set(0, -.01, .33); for (const s of [-1, 1]) { const side = new THREE.Group(), a = new THREE.Group(); side.scale.x = s; a.position.set(.03, .055, .06); side.add(a); a.userData.wing = s; body.add(side); w.push(a); }
+  return { root, wings: w, coat, pose({ flap, bank, pitch, sip }) { for (const a of w) a.rotation.z = flap; body.rotation.set(pitch + sip * .22, 0, bank); tongue.visible = sip > .05; tongue.rotation.x = 1.15; tongue.scale.setScalar(Math.max(.01, sip)); } };
 }
 
 // ---------- caterpillar and chrysalis ----------
@@ -99,12 +100,12 @@ export function makeCaterpillar(coat) {
 
 // ---------- life ----------
 const daytime = s => s.env.season < 2 || (s.env.season === 2 && s.env.through < .5);
-const FR = new THREE.Frustum(), FM = new THREE.Matrix4(), BALL = new THREE.Sphere(new THREE.Vector3(), 4);
+const FLIP = new THREE.Matrix4().makeScale(-1, 1, 1), FR = new THREE.Frustum(), FM = new THREE.Matrix4(), BALL = new THREE.Sphere(new THREE.Vector3(), 4);
 export const ButterflyLife = {
   // Where the plants stand. Random every time, but always playable: thistles over the whole meadow, closer together
   // where most animals live; each caterpillar plant in small walkable groups, always within a short flight of a thistle.
   plantMeadow() {
-    const c = { x: Math.cos(MID) * 14, z: Math.sin(MID) * 14 }, all = this.plants = [], W = this.W, hyp = Math.hypot, free = (x, z, gap) => hyp(x, z) < 47 && shoreDist(x, z) > .45 && landH(x, z) > .07 && W.solids.every(q => hyp(q.x - x, q.z - z) > q.r + .28) && W.trees.every(q => hyp(q.x - x, q.z - z) > q.r + .9) && W.stumps.every(q => hyp(q.x - x, q.z - z) > q.r + .3) && this.burrows.every(q => hyp(q.x - x, q.z - z) > .5) && all.every(q => hyp(q.x - x, q.z - z) > gap);
+    const c = { x: Math.cos(MID) * 14, z: Math.sin(MID) * 14 }, all = this.plants = [], W = this.W, hyp = Math.hypot, free = (x, z, gap) => hyp(x, z) < 47 && shoreDist(x, z) > .45 && landH(x, z) > .07 && W.solids.every(q => hyp(q.x - x, q.z - z) > q.r + .28) && W.trees.every(q => hyp(q.x - x, q.z - z) > q.r + .9) && W.stumps.every(q => hyp(q.x - x, q.z - z) > q.r + .3) && all.every(q => hyp(q.x - x, q.z - z) > gap);
     const far = (x, z) => Math.min(1, hyp(x - c.x, z - c.z) / 42), gapTo = (l, x, z) => l.reduce((b, q) => Math.min(b, hyp(q.x - x, q.z - z)), 99), hubs = { thistle: [], vetch: [], carrot: [], nettle: [] }, put = (type, x, z) => all.push({ type, x, z, y: landH(x, z) - .01, h: { thistle: rr(.75, 1.15), vetch: rr(.17, .23), carrot: rr(.6, .85), nettle: rr(.6, .95) }[type], yaw: rr(0, 6.28) });
     const best = (n, spot, score) => { let b = null, bs = -1e9; for (let i = 0; i < n; i++) { const [x, z] = spot(); if (!free(x, z, .5)) continue; const s = score(x, z) + Math.random() * .45; if (s > bs) { bs = s; b = { x, z }; } } return b; }, group = (type, hub, n, lo, hi) => { const l = [hub]; put(type, hub.x, hub.z); for (let i = 0; i < 160 && l.length < n; i++) { const q = l[Math.floor(Math.random() * l.length)], a = rr(0, 6.28), r = rr(lo, hi), x = q.x + Math.sin(a) * r, z = q.z + Math.cos(a) * r; if (free(x, z, lo * .92)) { put(type, x, z); l.push({ x, z }); } } };
     for (let i = 0; i < 27; i++) { const h = best(60, () => { if (i < 7) return [c.x + rr(-9, 9), c.z + rr(-9, 9)]; const a = rr(0, 6.28), r = Math.sqrt(Math.random()) * 46; return [Math.cos(a) * r, Math.sin(a) * r]; }, (x, z) => Math.min(1.4, gapTo(hubs.thistle, x, z) / lerp(4.5, 11, far(x, z))) * 2); if (h) { hubs.thistle.push(h); group('thistle', h, 2 + Math.floor(rr(0, 2.6)), .45, 1.1); } }
@@ -122,17 +123,25 @@ export const ButterflyLife = {
   wildflowers(m, hyp) {
     const q = this.placeOf('flowers'), seep = this.placeOf('seep'); if (!q) return; const r = rng(77), make = fn => { const b = new Build(); b.tube(v3(0, 0, 0), v3(.03, .5, .01), .014, .011, '#5f8a3c'); b.tube(v3(.03, .5, .01), v3(0, .92, 0), .011, .008, '#6f9a48'); for (let i = 0; i < 6; i++) { const a = i * 2.4, y = .04 + i * .09; b.leaf(v3(.01, y, 0), v3(Math.cos(a), .6, Math.sin(a)), .26 - i * .025, .035, 6, .5, '#47762c', '#83ab52', .3); } fn(b, (n, len, w, up, c0, c1, y = .93) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r() * .15; b.leaf(v3(Math.cos(a) * .015, y, Math.sin(a) * .015), v3(Math.cos(a), up, Math.sin(a)), len, w, 4, .2, c0, c1, .25); } }); return b.geo(); };
     const kinds = [make((b, ring) => { ring(5, .15, .085, .55, '#c01f16', '#f0442c'); ring(5, .12, .07, .9, '#a81810', '#e8391f', .94); b.bulb(v3(0, .93, 0), .022, .05, '#1c1a14', '#3a3a26'); }), make((b, ring) => { ring(16, .12, .022, .12, '#efeee4', '#ffffff'); b.bulb(v3(0, .925, 0), .035, .034, '#e0a41c', '#f7cf3a'); }), make((b, ring) => { ring(12, .11, .026, .5, '#2f49c0', '#6f8cff'); ring(8, .07, .018, 1.1, '#4b37b0', '#8a78f0', .94); b.bulb(v3(0, .89, 0), .026, .05, '#4d6a34', '#7d9a52'); })];
-    kinds.forEach((g, k) => { const l = []; for (let i = 0; i < 1200 && l.length < 120; i++) { const a = rr(0, 6.28), d = q.r * Math.pow(Math.random(), .62), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; if (this.W.solids.every(o => hyp(o.x - x, o.z - z) > o.r + .05) && this.burrows.every(o => hyp(o.x - x, o.z - z) > .35)) l.push({ x, z, y: landH(x, z) - .01, h: rr(.34, .66), yaw: rr(0, 6.28) }); }
+    kinds.forEach((g, k) => { const l = []; for (let i = 0; i < 1200 && l.length < 120; i++) { const a = rr(0, 6.28), d = q.r * Math.pow(Math.random(), .62), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; if (this.W.solids.every(o => hyp(o.x - x, o.z - z) > o.r + .05)) l.push({ x, z, y: landH(x, z) - .01, h: rr(.34, .66), yaw: rr(0, 6.28) }); }
       if (seep) for (let i = 0, n = 0; i < 400 && n < 16; i++) { const a = rr(0, 6.28), d = rr(2.3, 4.4), x = seep.x + Math.cos(a) * d, z = seep.z + Math.sin(a) * d; if (this.W.solids.every(o => hyp(o.x - x, o.z - z) > o.r + .05) && l.every(o => hyp(o.x - x, o.z - z) > .25)) { l.push({ x, z, y: landH(x, z) - .01, h: rr(.34, .6), yaw: rr(0, 6.28), seep: true }); n++; } } // a ring of flowers around the seep, for the butterflies
       const im = new THREE.InstancedMesh(g, m, l.length); l.forEach((p, i) => { o3.position.set(p.x, p.y, p.z); o3.rotation.set(rr(-.08, .08), p.yaw, rr(-.08, .08)); o3.scale.setScalar(p.h); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); if (i % 5 === 0 || (p.seep && i % 2 === 0)) this.blooms.push({ plant: p, type: 'thistle', pos: v3(0, .97, 0).applyMatrix4(o3.matrix), dead: 0 }); }); im.computeBoundingSphere(); im.userData = { all: im.instanceMatrix.array.slice(), at: l, key: '' }; im.castShadow = im.receiveShadow = true; im.layers.set(1); this.scene.add(im); this.plantM.push(im); });
+  },
+  // one picture's worth of wings: left and right, upper and lower side, for each coat
+  drawWings() {
+    this.wingM ||= {}; for (const c of FLIES) { const q = this.wingM[c] ||= (() => { flyGeo(c); const f = F[c]; if (!F.wingL) { const g = F.wingL = F.wing.clone(); for (const k of ['position', 'normal']) { const a = g.attributes[k]; for (let i = 0; i < a.count; i++) a.setX(i, -a.getX(i)); } const x = g.index; for (let i = 0; i < x.count; i += 3) { const h = x.getX(i); x.setX(i, x.getX(i + 1)); x.setX(i + 1, h); } }
+      return [[1, f.top], [1, f.low], [-1, f.top], [-1, f.low]].map(([s, m]) => { const i = new THREE.InstancedMesh(s > 0 ? F.wing : F.wingL, m, 40); i.userData.s = s; i.frustumCulled = false; i.castShadow = i.receiveShadow = true; i.layers.set(1); this.scene.add(i); return i; }); })(); for (const m of q) m.count = 0; }
+    for (const e of this.list) if (e.kind === 'butterfly' && e.b.wings && e.b.root.visible && !e.gone) { e.b.root.updateMatrixWorld(true); for (const a of e.b.wings) for (const m of this.wingM[e.coat]) if (m.userData.s === a.userData.wing && m.count < 40) m.setMatrixAt(m.count++, a.userData.wing > 0 ? a.matrixWorld : FM.copy(a.matrixWorld).multiply(FLIP)); }
+    for (const c of FLIES) for (const m of this.wingM[c]) { m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = true; }
   },
   initButterflies() { this.plantMeadow(); this.thinShade(); for (let i = 0; i < T.start.butterfly; i++) this.addButterfly(i % 3); for (let i = 0; i < T.start.caterpillar; i++) this.addCaterpillar(i % 3, { grow: rr(.05, .7) }); },
   // flowers are too thin for the wide shadow map, where they would only flicker in the distance
   thinShade() { const wide = this.W.L.far.shadow.camera; for (const m of this.plantM) { let n = 0; m.onBeforeShadow = (r, o, c, sc) => { n = m.count; if (sc === wide) m.count = 0; }; m.onAfterShadow = () => { m.count = n; }; } },
   // draw only the plants in view (and those just outside it, for their shadows); every plant when the wide shadow map is redrawn
-  cullPlants(cam, full) {
+  cullPlants(cam, full, k = 300) {
     FR.setFromProjectionMatrix(FM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    for (const m of this.plantM) { if (!m.visible) continue; const u = m.userData, see = []; u.at.forEach((p, i) => { if (!full) { BALL.center.set(p.x, p.y + .5, p.z); if (!FR.intersectsSphere(BALL)) return; } see.push(i); }); const key = see.join(); if (key === u.key) continue; u.key = key; see.forEach((i, k) => m.instanceMatrix.array.set(u.all.subarray(i * 16, i * 16 + 16), k * 16)); m.count = see.length; m.instanceMatrix.needsUpdate = true; }
+    const e = cam.position; for (const m of this.plantM) { const u = m.userData; if (!u.low) { const l = u.low = new THREE.InstancedMesh(thinner(m.geometry, m.geometry.attributes.position.count > 2400 ? .3 : .42), m.material, u.at.length); l.castShadow = false; l.receiveShadow = true; l.layers.mask = m.layers.mask; l.frustumCulled = false; l.count = 0; this.scene.add(l); } u.low.visible = m.visible; if (!m.visible) continue;
+      const see = [], far = []; u.at.forEach((p, i) => { BALL.center.set(p.x, p.y + .5, p.z); if (!FR.intersectsSphere(BALL)) return; (Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z) > p.h * k * 3 / 105 / LOD.k ? far : see).push(i); }); const key = see.join() + '|' + far.join(); if (key === u.key) continue; u.key = key; for (const [q, l] of [[m, see], [u.low, far]]) { l.forEach((i, n) => q.instanceMatrix.array.set(u.all.subarray(i * 16, i * 16 + 16), n * 16)); q.count = l.length; q.instanceMatrix.needsUpdate = true; } }
   },
   stepPlants(dt) { const on = this.env.season < 3; for (const m of this.plantM) m.visible = on; for (const l of [this.blooms, this.leaves, this.mud]) for (const s of l) { if (!on) s.dead = Math.max(s.dead, .5); else if (s.dead > 0) s.dead -= dt; } },
   nearSpot(list, p, r, f) { let b = null, bd = r; for (const s of list) if (s.dead <= 0 && (!f || f(s))) { const d = s.pos.distanceTo(p); if (d < bd) { bd = d; b = s; } } return b; },

@@ -16,7 +16,15 @@ export class Sound {
   robin(k = 1) { [2300, 2900, 2500, 3100, 2200, 2800].forEach((f, i) => this.tone(f, f * (i % 2 ? .82 : 1.18), .2, .05 * k, 'sine', i * .27)); }
   flutter(k = 1) { for (let i = 0; i < 5; i++) this.tone(170, 90, .035, .07 * k, 'triangle', i * .045); }
   hawk(k = 1) { this.tone(3100, 1750, 1.5, .05 * k, 'sawtooth'); this.tone(3180, 1800, 1.4, .05 * k, 'triangle', .01); this.hiss(3000, 1.1, .05 * k); }
-  owl(k = 1) { [[0, .32], [.52, .16], [.72, .42], [1.35, .36], [1.95, .4]].forEach(([at, d]) => { this.tone(335, 300, d, .13 * k, 'sine', at); this.tone(670, 600, d, .018 * k, 'sine', at); }); }
+  // The owl. Far away its hoot loses its edge and picks up a soft echo from the trees. A warning (just before it dives) is shorter, higher and always close
+  owl(k = 1, far = 0, warn = false) {
+    const c = this.c, dry = this.lp; if (!c) return; let out = dry;
+    if (far > .05) { const f = c.createBiquadFilter(), e = c.createDelay(1), g = c.createGain(), w = c.createGain(); f.type = 'lowpass'; f.frequency.value = 2400 * Math.pow(.2, far); e.delayTime.value = .19 + .17 * far; g.gain.value = .34 * far; w.gain.value = .6 * far; f.connect(dry); f.connect(e); e.connect(g).connect(e); e.connect(w).connect(dry); out = f; setTimeout(() => { for (const n of [f, e, g, w]) n.disconnect(); }, 9000); }
+    this.lp = out; const l = warn ? [[0, .2], [.27, .2], [.54, .46]] : [[0, .32], [.52, .16], [.72, .42], [1.35, .36], [1.95, .4]], p = warn ? 1.14 : 1;
+    l.forEach(([at, d]) => { this.tone(335 * p, 300 * p, d, (warn ? .2 : .13) * k, 'sine', at); this.tone(670 * p, 600 * p, d, .018 * k * (1 - .8 * far), 'sine', at); }); this.lp = dry;
+  }
+  // on a still night an owl is heard right across the meadow
+  hoot(p, cam, wind, warn) { const d = p.distanceTo(cam.position), R = 46 - 22 * Math.min(1, Math.max(0, wind - .3)), k = 1 / (1 + Math.pow(d / R, 2)); if (this.c && k > .02) this.owl(k, Math.min(1, Math.max(0, (d - 12) / 70)), warn); }
   fox(k = 1) { for (let i = 0; i < 3; i++) { this.tone(780, 420, .13, .1 * k, 'sawtooth', i * .34); this.hiss(1300, .12, .05 * k); } }
   raven(k = 1) { for (let i = 0; i < 3; i++) { this.tone(460, 330, .26, .07 * k, 'sawtooth', i * .42); this.tone(232, 170, .26, .07 * k, 'sawtooth', i * .42); } this.hiss(900, .5, .04 * k); }
   quack(k = 1) { for (let i = 0; i < 3; i++) { this.tone(390 - i * 25, 270 - i * 20, .16, .09 * k, 'sawtooth', i * .24); this.tone(780, 540, .12, .03 * k, 'sawtooth', i * .24); } }
@@ -31,7 +39,7 @@ export class Sound {
   soft() { this.tone(330, 440, .35, .1); }
   low() { this.tone(180, 55, .9, .28); }
   chime() { [392, 494, 587, 784].forEach((f, i) => this.tone(f, f, 1.3, .09, 'sine', i * .13)); }
-  at(p, cam, name, s = 1) { const k = 1 / (1 + Math.pow(p.distanceTo(cam.position) / (name === 'croak' || name === 'thump' || name === 'quack' ? 5 : name === 'fox' ? 12 : name === 'hawk' || name === 'owl' || name === 'raven' ? 16 : 1.2), 2)); if (this.c && k > .03) this[name](k * s); }
+  at(p, cam, name, s = 1) { const k = 1 / (1 + Math.pow(p.distanceTo(cam.position) / (name === 'croak' || name === 'thump' || name === 'quack' ? 5 : name === 'fox' ? 12 : name === 'hawk' || name === 'raven' ? 16 : 1.2), 2)); if (this.c && k > .03) this[name](k * s); }
   update(wet, cam, sim, dt, sky) {
     const c = this.c; if (!c) return; const t = c.currentTime; this.lp.frequency.setTargetAtTime(wet ? 520 : 18000, t, .06); this.wind.gain.setTargetAtTime(wet ? .01 : (.03 + .035 * sky.now.wind) * (1 + .4 * Math.sin(t * .4)), t, .2); this.wet.gain.setTargetAtTime(wet ? .3 : 0, t, .15);
     const d = sim.nearest(cam.position, 'dragonfly', 3, e => e.state !== 'perch'); this.buzz.gain.setTargetAtTime(d ? .1 / (1 + Math.pow(d.pos.distanceTo(cam.position) / .4, 2)) : 0, t, .08); if (d) this.buzzO.frequency.setTargetAtTime(52 + d.vel.length() * 8, t, .1);

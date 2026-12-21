@@ -8,7 +8,7 @@ One pond, one meadow. A nature game about the food chain: live as any of 21 anim
 
 ## Play
 
-Play it at **[ax730.github.io/life-cycle](https://ax730.github.io/life-cycle/)**, in a modern browser on a computer with a mouse and keyboard. Nothing to install.
+Play it at **[ax730.github.io/life-cycle](https://ax730.github.io/life-cycle/)**, in a modern browser on a computer or a tablet. On a tablet the touch controls appear by themselves (new, and still being tested). Nothing to install.
 
 To play without an internet connection, download `index.html` and open it.
 

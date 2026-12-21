@@ -1,4 +1,5 @@
 // The living pond. Works with or without a player.
+import { PackLife } from './pack.js';
 import * as THREE from 'three';
 import { T, WORTH, NEED } from './tuning.js';
 import { shoreDist, landH, shoreR, COVES, EDGE, clamp, lerp, rr, canvas } from './world.js';
@@ -10,7 +11,8 @@ import { SpiderLife } from './spider.js';
 import { warmNests } from './nest.js';
 import { makeRaptor, HawkLife, HAWK_STAND } from './hawk.js';
 import { makeRabbit, makeFox, MammalLife, RABBIT_STAND, FOX_STAND } from './mammals.js';
-import { makeGopher, GopherLife, GOPHER_STAND } from './gopher.js';
+import { RavenLife } from './raven.js';
+import { makeSquirrel, SquirrelLife } from './squirrel.js';
 import { makeButterfly, makeCaterpillar, ButterflyLife, FLIES } from './butterfly.js';
 import { makeDuck, makeBat, DuckLife, DUCK_STAND } from './duck.js';
 import { makeFish, FishLife } from './fish.js';
@@ -21,20 +23,19 @@ import { SleepLife } from './sleep.js';
 import { PlaceLife } from './places.js';
 import { ClimbLife } from './climb.js';
 import { FireflyLife } from './fireflies.js';
-import { liteBody, makeFrog, makeTadpole, makeLarva, makeDragonfly, makeEggs } from './animals.js';
+import { makeFrog, makeTadpole, makeLarva, makeDragonfly, makeEggs } from './animals.js';
 
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
 const damp = (k, dt) => 1 - Math.exp(-k * dt);
 const turn = (a, b, k) => { let d = (b - a) % 6.28319; if (d > Math.PI) d -= 6.28319; if (d < -Math.PI) d += 6.28319; return a + d * k; };
 const Z = T.size, GR = T.gravity;
 // model units to metres: each body was modelled at its own size
-const MODEL = { frog: 1.2, tadpole: 1.5, larva: 1.26, dragonfly: 1.62, lizard: 2.05, mouse: 1.97, bird: 1.22, hawk: 1.27, owl: 1.05, rabbit: .99, fox: 1.9, raven: 1.36, gopher: 1.26, butterfly: 2.1, caterpillar: 1, duck: 1.12, bat: 2.06, bass: 1, minnow: 1 };
+const MODEL = { frog: 1.2, tadpole: 1.5, larva: 1.26, dragonfly: 1.62, lizard: 2.05, mouse: 1.97, bird: 1.22, hawk: 1.27, owl: 1.05, rabbit: .99, fox: 1.9, raven: 1.36, butterfly: 2.1, caterpillar: 1, duck: 1.12, bat: 2.06, bass: 1, minnow: 1 };
 export const isRaptor = e => e?.kind === 'hawk' || e?.kind === 'owl' || e?.kind === 'raven';
 const HUNTS = new Set(['snake', 'fox', 'raven', 'hawk', 'owl', 'bass']);
-const LITES = new Set(['frog', 'larva', 'lizard', 'mouse', 'rabbit', 'duck', 'gopher', 'fox']);
-const WALK = new Set(['fox', 'rabbit', 'mouse', 'gopher', 'snake', 'lizard', 'frog', 'bird', 'duck', 'raven', 'hawk', 'owl']);
-export function bodyLength(e) { return e.kind === 'spider' ? Z.spider * lerp(.45, 1, e.grow) : e.kind === 'bass' || e.kind === 'minnow' ? lerp(Z[e.kind + 'Young'], Z[e.kind], e.grow) : e.kind === 'duck' ? (e.grow < .6 ? lerp(Z.duckling, .32, e.grow / .6) : lerp(.42, Z.duck, (e.grow - .6) / .4)) : e.kind === 'bat' ? Z.bat * lerp(.6, 1, e.grow) : e.kind === 'butterfly' ? Z.butterfly[e.coat] : e.kind === 'caterpillar' ? Z.caterpillar[e.coat] * lerp(.25, 1, e.grow) : e.kind === 'frog' ? Z.frog * e.size : e.kind === 'tadpole' ? lerp(Z.hatchling, Z.tadpole, e.grow) : e.kind === 'larva' ? lerp(Z.larvaYoung, Z.larva, e.grow) : e.kind === 'dragonfly' ? Z.dragonfly : e.kind === 'snake' ? lerp(Z.snakeYoung, Z.snake, e.grow) : e.kind === 'lizard' ? lerp(Z.lizardYoung, Z.lizard, e.grow) : e.kind === 'mouse' ? lerp(Z.mouseYoung, Z.mouse, e.grow) : e.kind === 'bird' ? Z[e.coat] * lerp(.62, 1, e.grow) : e.kind === 'rabbit' || e.kind === 'fox' || e.kind === 'gopher' ? lerp(Z[e.kind + 'Young'], Z[e.kind], e.grow) : isRaptor(e) ? Z[e.kind] * lerp(.75, 1, e.grow) : .1; }
-export const NAMES = { spider: 'garden spider', eggs: 'frog eggs', tadpole: 'tadpole', frog: 'frog', larva: 'dragonfly larva', dragonfly: 'dragonfly', snake: 'snake', lizard: 'lizard', clutch: 'eggs', mouse: 'mouse', bird: 'songbird', hawk: 'red-tailed hawk', owl: 'great horned owl', rabbit: 'cottontail rabbit', fox: 'red fox', raven: 'common raven', gopher: 'pocket gopher', butterfly: 'butterfly', caterpillar: 'caterpillar', duck: 'mallard', bat: 'little brown bat', bass: 'small bass', minnow: 'minnow' };
+const WALK = new Set(['squirrel', 'fox', 'rabbit', 'mouse', 'snake', 'lizard', 'frog', 'bird', 'duck', 'raven', 'hawk', 'owl']);
+export function bodyLength(e) { return e.kind === 'spider' ? Z.spider * lerp(.45, 1, e.grow) : e.kind === 'bass' || e.kind === 'minnow' ? lerp(Z[e.kind + 'Young'], Z[e.kind], e.grow) : e.kind === 'duck' ? (e.grow < .6 ? lerp(Z.duckling, .32, e.grow / .6) : lerp(.42, Z.duck, (e.grow - .6) / .4)) : e.kind === 'bat' ? Z.bat * lerp(.6, 1, e.grow) : e.kind === 'butterfly' ? Z.butterfly[e.coat] : e.kind === 'caterpillar' ? Z.caterpillar[e.coat] * lerp(.25, 1, e.grow) : e.kind === 'frog' ? Z.frog * e.size : e.kind === 'tadpole' ? lerp(Z.hatchling, Z.tadpole, e.grow) : e.kind === 'larva' ? lerp(Z.larvaYoung, Z.larva, e.grow) : e.kind === 'dragonfly' ? Z.dragonfly : e.kind === 'snake' ? lerp(Z.snakeYoung, Z.snake, e.grow) : e.kind === 'lizard' ? lerp(Z.lizardYoung, Z.lizard, e.grow) : e.kind === 'mouse' ? lerp(Z.mouseYoung, Z.mouse, e.grow) : e.kind === 'bird' ? Z[e.coat] * lerp(.62, 1, e.grow) : e.kind === 'rabbit' || e.kind === 'fox' || e.kind === 'squirrel' ? lerp(Z[e.kind + 'Young'], Z[e.kind], e.grow) : isRaptor(e) ? Z[e.kind] * lerp(.75, 1, e.grow) : .1; }
+export const NAMES = { spider: 'garden spider', eggs: 'frog eggs', tadpole: 'tadpole', frog: 'frog', larva: 'dragonfly larva', dragonfly: 'dragonfly', snake: 'snake', lizard: 'lizard', clutch: 'eggs', mouse: 'mouse', bird: 'songbird', hawk: 'red-tailed hawk', owl: 'great horned owl', rabbit: 'cottontail rabbit', fox: 'red fox', raven: 'common raven', butterfly: 'butterfly', caterpillar: 'caterpillar', duck: 'mallard', bat: 'little brown bat', bass: 'small bass', minnow: 'minnow', squirrel: 'fox squirrel' };
 export const nameOf = e => e.kind === 'duck' ? (e.grow < .6 ? 'duckling' : 'mallard') : e.kind === 'caterpillar' ? COAT_NAMES[e.coat] + (e.climb ? ' chrysalis' : ' caterpillar') : COAT_NAMES[e.coat] || NAMES[e.kind];
 
 export class Sim {
@@ -57,7 +58,7 @@ export class Sim {
     for (let i = 0; i < T.start.larva; i++) this.add('larva', this.inPond(), { grow: rr(.2, .9), meals: i % 2 });
     for (let i = 0; i < T.start.frog; i++) { const seep = i > 8 && this.placeOf('seep'), l = seep ? seep.sit : W.perches, p = l[Math.floor(Math.random() * l.length)]; this.add('frog', new THREE.Vector3(p.x, seep ? p.y + .3 : 1, p.z), { size: rr(.8, 1) }); }
     for (let i = 0; i < T.start.dragonfly; i++) this.add('dragonfly', this.inPond().setY(rr(.4, 1.8)));
-    this.initPace(); this.initLand(); this.initMice(); this.initMammals(); this.initGophers(); this.initButterflies(); this.initDucks(); this.initFish(); warmNests(); this.initBirds(); this.initHawks(); this.initFireflies(); this.initSpiders();
+    this.initPace(); this.initLand(); this.initMice(); this.initMammals(); this.initButterflies(); this.initDucks(); this.initFish(); warmNests(); this.initBirds(); this.initHawks(); this.initFireflies(); this.initSpiders(); this.initSquirrels();
   }
   of(k) { return this.list.filter(e => e.kind === k && !e.gone); }
   count(k) { let n = 0; for (const e of this.list) if (e.kind === k && !e.gone) n++; return n; }
@@ -68,23 +69,20 @@ export class Sim {
   splash(p, s = 1) { this.ring(p.x, p.z, s); this.ring(p.x, p.z, s * .55); const d = this.drops; for (let i = 0; i < 16 * s; i++) { const k = d.i++ % d.n; d.p[k * 3] = p.x; d.p[k * 3 + 1] = .004; d.p[k * 3 + 2] = p.z; d.v[k].set(rr(-.4, .4), rr(.5, 1.5), rr(-.4, .4)).multiplyScalar(.4 + .6 * s); } this.on.splash?.(p, s); }
   add(kind, pos, o = {}) {
     const e = { kind, pos: pos.clone(), vel: new THREE.Vector3(), move: new THREE.Vector3(), yaw: rr(0, 6.28), pitch: 0, energy: 1, t: rr(0, 9), timer: rr(0, 4), grow: 0, meals: 0, age: 0, cool: 0, player: false, gone: false, hop: 0, ...o };
-    e.b = { eggs: makeEggs, tadpole: makeTadpole, frog: makeFrog, larva: makeLarva, dragonfly: makeDragonfly, snake: () => makeSnake(e.coat ||= COATS.snake[0]), lizard: () => makeLizard(e.coat ||= COATS.lizard[0]), clutch: () => makeClutch(e.of, e.coat), mouse: makeMouse, bird: () => makeBird(e.coat ||= BIRDS[0]), hawk: () => makeRaptor('hawk'), owl: () => makeRaptor('owl'), rabbit: makeRabbit, fox: makeFox, raven: () => makeRaptor('raven'), gopher: makeGopher, butterfly: () => makeButterfly(e.coat ||= FLIES[0]), caterpillar: () => makeCaterpillar(e.coat ||= FLIES[0]), duck: () => makeDuck(e.coat ||= 'hen'), bat: makeBat, bass: () => makeFish('bass'), minnow: () => makeFish('minnow'), spider: () => ({ root: new THREE.Group() }) }[kind](); // the spider you play is drawn by spider.js
+    e.b = { eggs: makeEggs, tadpole: makeTadpole, frog: makeFrog, larva: makeLarva, dragonfly: makeDragonfly, snake: () => makeSnake(e.coat ||= COATS.snake[0]), lizard: () => makeLizard(e.coat ||= COATS.lizard[0]), clutch: () => makeClutch(e.of, e.coat), mouse: makeMouse, bird: () => makeBird(e.coat ||= BIRDS[0]), hawk: () => makeRaptor('hawk'), owl: () => makeRaptor('owl'), rabbit: makeRabbit, fox: makeFox, squirrel: () => makeSquirrel(e.coat ||= 'rusty'), raven: () => makeRaptor('raven'), butterfly: () => makeButterfly(e.coat ||= FLIES[0]), caterpillar: () => makeCaterpillar(e.coat ||= FLIES[0]), duck: () => makeDuck(e.coat ||= 'hen'), bat: makeBat, bass: () => makeFish('bass'), minnow: () => makeFish('minnow'), spider: () => ({ root: new THREE.Group() }) }[kind](); // the spider you play is drawn by spider.js
     if (kind === 'snake') { e.ph = rr(0, 6); this.layTrail(e); }
     if (kind === 'lizard') e.home ||= this.homeFor(e.coat);
     if (kind === 'frog') { e.size ||= 1; e.fold = 1; e.croak = 0; e.state = 'air'; e.air = 0; this.scene.add(e.b.tongue); }
     if (kind === 'dragonfly') { e.state = 'fly'; e.target = e.pos.clone(); }
     if (kind === 'eggs') e.dur = T.eggs.hatchTime;
     e.parts = []; for (const r of [e.b.root, e.b.tongue]) r?.traverse(o => { if (o.layers.mask === 1) e.parts.push(o); }); e.mirrored = true; // what the pond mirror may show
-    this.scene.add(e.b.root); this.list.push(e); this.pose(e, 0); return e;
+    this.scene.add(e.b.root); if (!['snake', 'spider', 'eggs', 'clutch'].includes(kind)) this.pack(e); this.list.push(e); this.pose(e, 0); return e;
   }
   // the pond only mirrors animals it could really show: above the water, big enough to see, and near it or up in the air
-  mirror(e, far) { const on = e.pos.y > -bodyLength(e) && far < bodyLength(e) * (this.eyeK || 500) * .5 && (e.pos.y > 1.5 || shoreDist(e.pos.x, e.pos.z) < 6); if (on !== e.mirrored) { e.mirrored = on; this.dress(e); }
-    if (LITES.has(e.kind)) { const small = far > bodyLength(e) * (this.eyeK || 500) * (e.small ? .2 : .23), k = this.liteKey(e); if (small && e.liteK !== k) { if (e.lite) e.b.root.remove(e.lite); e.liteK = k; e.lite = liteBody(e.b.root, k); if (e.lite) e.b.root.add(e.lite); e.small = null; } if (small !== e.small && (e.lite || !small)) { e.small = small; this.dress(e); } } }
-  liteKey(e) { return e.kind + (typeof e.coat === 'string' ? e.coat : e.coat?.name || '') + (e.kind === 'duck' ? e.grow < .6 : ''); }
-  dress(e) { const m = e.mirrored ? 1 : 2; for (const o of e.parts) o.layers.mask = e.small ? 4 : m; if (e.lite) e.lite.layers.mask = e.small ? m : 4; }
-  prepare() { for (const e of this.list) if (LITES.has(e.kind)) { e.liteK = this.liteKey(e); e.lite = liteBody(e.b.root, e.liteK); if (e.lite) e.b.root.add(e.lite); } } // before the first picture, so nothing has to be made later
+  mirror(e, far) { const on = e.pos.y > -bodyLength(e) && far < bodyLength(e) * (this.eyeK || 500) * .5 && (e.pos.y > 1.5 || shoreDist(e.pos.x, e.pos.z) < 6); if (on !== e.mirrored) { e.mirrored = on; this.dress(e); } }
+  dress(e) { const m = e.mirrored ? 1 : 2; for (const o of e.parts) o.layers.mask = m; }
   layTrail(e) { e.trail = [{ x: e.pos.x, z: e.pos.z }]; const h = e.yaw + Math.PI, l = bodyLength(e); for (let i = 1; i < 75; i++) { const q = e.trail[i - 1], a = h + .55 * Math.cos(e.ph - i * .21); e.trail.push({ x: q.x + Math.sin(a) * l / 70, z: q.z + Math.cos(a) * l / 70 }); } }
-  remove(e) { e.gone = true; this.scene.remove(e.b.root); if (e.b.tongue) this.scene.remove(e.b.tongue); e.b.dispose?.(); e.b.root.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); }
+  remove(e) { e.gone = true; this.scene.remove(e.b.root); this.unpack(e); if (e.b.tongue) this.scene.remove(e.b.tongue); e.b.dispose?.(); e.b.root.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); }
   eat(hunter, prey) {
     if (prey.gone || (prey.safe && prey.safe !== hunter)) { prey.caught = false; return; } hunter.energy = Math.min(1, hunter.energy + WORTH[prey.kind].energy); hunter.meals++; hunter.ate = this.t; this.eaten++; if (hunter.kind === 'frog' || hunter.kind === 'larva') this.witness(hunter); if (hunter.kind === 'snake' || hunter.kind === 'fox' || hunter.kind === 'bird' || hunter.kind === 'lizard' || hunter.kind === 'duck' || hunter.kind === 'bass' || isRaptor(hunter)) this.gain(hunter, prey.kind);
     if (hunter.kind === 'frog') hunter.size = Math.min(1, hunter.size + .2); if (hunter.kind === 'larva') hunter.grow = hunter.grow + 1 / NEED.larva > .995 ? 1 : hunter.grow + 1 / NEED.larva;
@@ -97,15 +95,15 @@ export class Sim {
     this.t += dt; this.W.update(dt);
     for (let gi = 0; gi < this.gnats.length; gi++) { const g = this.gnats[gi], i = gi * 3; if (this.env.season === 3) g.dead = Math.max(g.dead, 1); if (g.dead > 0) { g.dead -= dt; this.gp[i + 1] = -999; continue; } const k = g.k, t = this.t; g.pos.set(g.c.x + Math.sin(t * k[0] + k[3]) * .24 + Math.sin(t * .13 + g.c.x) * .5, g.c.y + Math.sin(t * k[1] * 1.3 + k[4]) * .13, g.c.z + Math.sin(t * k[2] + k[5]) * .24 + Math.cos(t * .11 + g.c.z) * .5); g.pos.toArray(this.gp, i); }
     this.gnatMesh.geometry.attributes.position.needsUpdate = true;
-    this.stepCrickets(dt); this.stepSeeds(dt); this.stepClovers(dt); this.stepPlants(dt); this.stepPlaces(); this.stepFlock(dt); this.stepFish(dt); this.stepFireflies(dt); this.stepPace(dt);
-    for (const e of [...this.list]) if (!e.gone) { e.t += dt; e.cool -= dt * (!e.player && HUNTS.has(e.kind) ? T.hunt.often : 1); e.age += e.kind === 'eggs' || e.kind === 'clutch' ? dt / e.dur : dt; if (!e.player && !e.staged && !e.webbed) { if (e.nurse > 0) this.nursling(e, dt); else if (this.dozes(e)) this.doze(e, dt); else if (!this.rearing(e, dt)) this['ai_' + e.kind]?.(e, dt); if (e.kind === 'fox' || e.kind === 'rabbit' || e.kind === 'mouse') this.unstick(e, dt); } else e.asleep = false; if (e.gone) continue; if (e.hopY > 0) e.pos.y -= e.hopY; this['up_' + e.kind]?.(e, dt); if (e.hopY > 0) this.stepJump(e, dt); this.inTube(e); if (!e.gone) { const far = this.eye && !e.player ? e.pos.distanceTo(this.eye) : 0; e.b.root.visible = far < bodyLength(e) * (this.eyeK || 500) && !(e.kind === 'bat' && e.state === 'hang' && far > 22); if (e.b.root.visible) { this.pose(e, dt); if (this.sorted) this.mirror(e, far); } } }
+    this.stepCrickets(dt); this.stepSeeds(dt); this.stepClovers(dt); this.stepSquirrels(dt); this.stepPlants(dt); this.stepPlaces(); this.stepFlock(dt); this.stepFish(dt); this.stepFireflies(dt); this.stepPace(dt);
+    for (const e of [...this.list]) if (!e.gone) { e.t += dt; e.cool -= dt * (!e.player && HUNTS.has(e.kind) ? T.hunt.often : 1); e.age += e.kind === 'eggs' || e.kind === 'clutch' ? dt / e.dur : dt; if (!e.player && !e.staged && !e.webbed) { if (e.nurse > 0) this.nursling(e, dt); else if (this.dozes(e)) this.doze(e, dt); else if (!this.rearing(e, dt)) this['ai_' + e.kind]?.(e, dt); if (e.kind === 'fox' || e.kind === 'rabbit' || e.kind === 'mouse' || (e.kind === 'squirrel' && !e.on && !(e.dig > 0))) this.unstick(e, dt); } else e.asleep = false; if (e.gone) continue; if (e.hopY > 0) e.pos.y -= e.hopY; this['up_' + e.kind]?.(e, dt); if (e.hopY > 0) this.stepJump(e, dt); this.inTube(e); if (!e.gone) { const far = this.eye && !e.player ? e.pos.distanceTo(this.eye) : 0; e.b.root.visible = far < bodyLength(e) * (this.eyeK || 500) && !(e.kind === 'bat' && e.state === 'hang' && far > 22) && !(e.nested && !e.player); if (e.b.root.visible) { this.pose(e, dt); if (this.sorted) this.mirror(e, far); } } }
     this.stepSpiders(dt);
     for (const h of this.husks) h.o.visible = !this.eye || h.o.position.distanceTo(this.eye) < 9;
     this.list = this.list.filter(e => !e.gone);
     for (const r of this.rings) if (r.m.visible) { r.t += dt; const k = r.t / 1.8; r.m.scale.setScalar((.02 + r.t * .17) * r.s); r.m.material.opacity = .45 * Math.max(0, 1 - k); if (k > 1) r.m.visible = false; }
     const d = this.drops; for (let i = 0; i < d.n; i++) if (d.p[i * 3 + 1] > -900) { d.v[i].y -= GR * dt; d.p[i * 3] += d.v[i].x * dt; d.p[i * 3 + 1] += d.v[i].y * dt; d.p[i * 3 + 2] += d.v[i].z * dt; if (d.p[i * 3 + 1] < 0) d.p[i * 3 + 1] = -999; } d.o.geometry.attributes.position.needsUpdate = true;
     for (const h of this.husks) { h.t -= dt; if (h.t < 0) this.scene.remove(h.o); } this.husks = this.husks.filter(h => h.t > 0);
-    if ((this.check -= dt) < 0) { this.check = 6; this.balance(); this.balanceLand(); this.balanceMice(); this.balanceBirds(); this.balanceHawks(); this.balanceMammals(); this.balanceGophers(); this.balanceButterflies(); this.balanceDucks(); this.balanceFish(); this.balanceEggs(); }
+    if ((this.check -= dt) < 0) { this.check = 6; this.balance(); this.balanceLand(); this.balanceMice(); this.balanceBirds(); this.balanceHawks(); this.balanceMammals(); this.balanceSquirrels(); this.balanceButterflies(); this.balanceDucks(); this.balanceFish(); this.balanceEggs(); }
   }
   // walking against a rock or a bush: step round it, and after a few tries go somewhere else
   unstick(e, dt) {
@@ -116,7 +114,7 @@ export class Sim {
   }
   // through the hollow log: once in at the broken end or the side hole, it walks on the log's inner floor
   inTube(e) { // W.logWall keeps count of who is inside (pos.lg)
-    const p = e.pos, tb = this.W.tube, on = tb && !e.gone && WALK.has(e.kind) && e.state !== 'fly' && e.state !== 'swim' && !(e.under > .5) && !e.climb && !e.up; p.rad = on ? Math.min(.3, bodyLength(e) * (e.kind === 'snake' ? .04 : .28)) : undefined; if (on) { const s = e.kind === 'snake'; p.hl = s ? p.rad : bodyLength(e) * .5; p.hw = s ? p.rad : bodyLength(e) * .17; if (p.lg) tb.align(e, p.hl); p.fx = Math.sin(e.yaw); p.fz = Math.cos(e.yaw); } else p.hl = 0; // how far its body reaches, and which way
+    const p = e.pos, tb = this.W.tube, on = tb && !e.gone && WALK.has(e.kind) && e.state !== 'fly' && e.state !== 'swim' && !e.climb && !e.up && !e.on && !e.fling; p.rad = on ? Math.min(.3, bodyLength(e) * (e.kind === 'snake' ? .04 : .28)) : undefined; if (on) { const s = e.kind === 'snake'; p.hl = s ? p.rad : bodyLength(e) * .5; p.hw = s ? p.rad : bodyLength(e) * .17; if (p.lg) tb.align(e, p.hl); p.fx = Math.sin(e.yaw); p.fz = Math.cos(e.yaw); } else p.hl = 0; // how far its body reaches, and which way
     if (!on) p.lg = false; e.inLog = !!p.lg; if (e.inLog) { p.y = tb.floor(p.x, p.z); if (e.base !== undefined) e.base = p.y; }
   }
   // newcomers arrive from outside if a species gets too rare
@@ -136,7 +134,7 @@ export class Sim {
   bed() { const a = rr(0, 6.28), r = rr(3.5, 7), x = Math.cos(a) * r, z = Math.sin(a) * r; return { x, z }; }
   // bring the pond's population in line with a new season
   settle(s, refill) {
-    this.settleLand(s, refill); this.settleBirds(s, refill); this.settleButterflies(s, refill); this.settleDucks(s, refill); this.settleFish(s, refill);
+    this.settleLand(s, refill); this.settleBirds(s, refill); this.settleButterflies(s, refill); this.settleDucks(s, refill); this.settleFish(s, refill); this.settleSquirrels(s);
     const drop = k => { for (const e of this.of(k)) if (!e.player) this.remove(e); };
     if (s === 3) for (const e of this.of('larva')) if (e.climb) { e.pos.set(e.climb.x, e.climb.y, e.climb.z); e.climb = null; } // too cold to climb out now
     if (s === 3) { drop('dragonfly'); drop('tadpole'); drop('eggs'); while (this.count('frog') < 8) this.add('frog', new THREE.Vector3(0, -1, 0), { size: rr(.6, 1) }); for (const e of this.of('frog')) if (!e.player) { const b = this.bed(); e.pos.set(b.x, landH(b.x, b.z) + .004, b.z); e.state = 'swim'; e.hib = true; e.goal = null; e.vel.set(0, 0, 0); } }
@@ -294,8 +292,8 @@ export class Sim {
     if (e.kind === 'bat') { r.rotation.x = 0; r.position.y -= (e.upside || 0) * .27 * len / MODEL.bat; e.b.pose({ open: e.open || 0, flap: .1 + Math.sin(e.beat || 0) * .85, lag: Math.sin((e.beat || 0) - .9) * .6, pitch: e.lean || 0, bank: e.bank || 0, hang: e.upside || 0 }); }
     if (e.kind === 'butterfly') { r.position.y += .07 * len / MODEL.butterfly; r.rotation.x = 0; e.b.pose({ flap: e.flap ?? 1.3, bank: e.bank || 0, pitch: e.lean || 0, sip: e.drink || 0 }); }
     if (e.kind === 'caterpillar') { r.position.y += .1 * len; r.rotation.x = e.climb ? -1.2 * Math.min(1, e.climb.t * 6) : e.tilt || 0; e.b.pose({ crawl: e.crawl || 0, amp: e.amp || 0, eat: e.munch > 0 ? 1 : 0, pupa: e.climb ? e.climb.t : 0, tick: t }); }
-    if (e.kind === 'gopher') { r.position.y += GOPHER_STAND * len / MODEL.gopher; e.b.pose({ walk: e.walk || 0, amp: e.amp || 0, sit: e.sit || 0, eat: e.chew || 0, tick: t }); }
     if (e.kind === 'rabbit') { r.position.y += RABBIT_STAND * len / MODEL.rabbit; e.b.pose({ hop: e.leap01 || 0, amp: e.dash ? 1 : .6, sit: e.sit || 0, flat: e.flat || 0, eat: e.chew || 0, look: e.gaze || 0, tick: t }); }
+    if (e.kind === 'squirrel') return this.poseSquirrel(e, len);
     if (e.kind === 'fox') { r.position.y += FOX_STAND * len / MODEL.fox; if (e.leap) r.rotation.x = 0; e.b.pose({ walk: e.walk || 0, amp: e.amp || 0, run: e.gallop || 0, crouch: e.low || 0, air: e.air || 0, pitch: e.tip || 0, look: e.gaze || 0, eat: e.chew || 0, lie: e.down || 0, tick: t, wig: e.wig || 0, doze: e.curl || 0 }); }
     if (e.kind === 'mouse') { r.position.y += .215 * len / MODEL.mouse; e.b.pose(e.walk || 0, Math.min(1, e.vel.length() * 4), e.sit || 0); }
     if (e.kind === 'lizard') { r.position.y += .052 * len / MODEL.lizard; e.b.pose(e.walk || 0, Math.min(1, e.vel.length() * 4), e.vel.length() < .02 ? Math.max(0, Math.sin(t * 5)) * smoothBob(t) : 0); }
@@ -303,4 +301,4 @@ export class Sim {
   }
 }
 const smoothBob = t => Math.max(0, Math.sin(t * .6)) ** 4; // push-ups, as basking lizards do
-Object.assign(Sim.prototype, FamilyLife, SpiderLife, LandLife, MouseLife, BirdLife, HawkLife, FireflyLife, PaceLife, MammalLife, GopherLife, ButterflyLife, DuckLife, ClimbLife, FishLife, PlaceLife, MoveLife, FlockLife, SleepLife);
+Object.assign(Sim.prototype, FamilyLife, SpiderLife, LandLife, MouseLife, BirdLife, HawkLife, FireflyLife, PaceLife, MammalLife, SquirrelLife, RavenLife, ButterflyLife, DuckLife, ClimbLife, FishLife, PlaceLife, MoveLife, FlockLife, SleepLife, PackLife);

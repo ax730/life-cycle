@@ -23,10 +23,10 @@
 |---|---|
 | V | Back to the film |
 | F | Leave your animal and fly |
-| W A S D or arrows | Move. Spider: up, down and across its web. On foot, A and D turn you as you go. A songbird hops: on the ground, or from perch to perch |
+| W A S D or arrows | Move. Spider: up, down and across its web. Squirrel in a tree: up, down and round the trunk, or along the branch; run against a trunk to climb it. On foot, A and D turn you as you go. A songbird hops: on the ground, or from perch to perch |
 | Shift | Faster (hawk, owl, raven: dive; raven on the ground: hop) |
-| Space | Up (spider: drop down on a thread to escape, press again to climb back; frog: leap, hold for a bigger one; songbird, raven: take off; duck: fly when grown; fox: pounce; lizard, mouse, rabbit, gopher, or a fox with no prey near: jump) |
-| C | Down (duck: dive; fish: swim deeper). Birds: land on the nearest perch or on the ground. On foot: creep, so prey notices you less; the fox crouches. A snake near prey stalks by itself; Shift rushes |
+| Space | Up (squirrel: leap to the next branch or to the ground; spider: drop down on a thread to escape, press again to climb back; frog: leap, hold for a bigger one; songbird, raven: take off; duck: fly when grown; fox: pounce; lizard, mouse, rabbit, or a fox with no prey near: jump) |
+| C | Down (squirrel: climb down the tree; duck: dive; fish: swim deeper). Birds: land on the nearest perch or on the ground. On foot: creep, so prey notices you less; the fox crouches. A snake near prey stalks by itself; Shift rushes |
 | E | Lay eggs, have young, make an egg sac (spider), climb a reed, or live on as the animal that ate you |
 | T | Hide or show the coloured dots |
 | L | Mouse steers without dragging |
@@ -50,24 +50,23 @@ Works any time, from the film or from any other animal. The Animals page of the 
 | - | Rabbit |
 | = | Fox |
 | Shift+1 (!) | Raven |
-| Shift+2 (@) | Gopher |
-| Shift+3 (#) | Caterpillar |
-| Shift+4 ($) | Butterfly |
-| Shift+5 (%) | Duck or duckling |
-| Shift+6 (^) | Bat |
-| Shift+7 (&) | Small bass |
-| Shift+8 (*) | Minnow |
-| Shift+9 (() | Garden spider (on the nearest web) |
+| Shift+2 (@) | Caterpillar |
+| Shift+3 (#) | Butterfly |
+| Shift+4 ($) | Duck or duckling |
+| Shift+5 (%) | Bat |
+| Shift+6 (^) | Small bass |
+| Shift+7 (&) | Minnow |
+| Shift+8 (*) | Garden spider (on the nearest web) |
+| Shift+9 (() | Fox squirrel |
 
 ## Mouse
 
 | Action | What it does |
 |---|---|
-| Click a dot | Go there, eat or hunt (eggs in a nest: snake, fox, raven; berries: fox, mouse, gopher, songbird, raven) |
+| Click a dot | Go there, eat or hunt (eggs in a nest: snake, fox, raven; berries: fox, mouse, songbird, raven) |
 | Click the ground | Animals on foot and birds: go there |
 | Click a bush, stump, rock, log or bare branch | Songbird, raven, hawk, owl: perch there. If it is close, one hop |
-| Click a tree | Hawk, owl or raven: land in it, also the dead tree at the seep; bat: hang in it; snake: climb it (then W up, S down) |
-| Click a mound | Gopher: go in; from inside, tunnel to that one |
+| Click a tree | Hawk, owl or raven: land in it, also the dead tree at the seep; bat: hang in it; snake: climb it (then W up, S down); squirrel: climb to that branch |
 | Click the portrait | While playing: open the field guide. In the film: become that animal |
 | Fly freely button | Leave the film or your animal and fly |
 | Field guide button | Open the field guide |
@@ -76,3 +75,17 @@ Works any time, from the film or from any other animal. The Animals page of the 
 | Click the sundial | Open the field guide at season, time and weather |
 | Drag | Look around |
 | Wheel | Zoom in or out (when flying: change speed) |
+
+## Touch (tablets)
+
+The buttons appear by themselves on a touch screen. On a computer, add `?touch` to the address to see them.
+
+| Finger | What it does |
+|---|---|
+| Tap | Go there, eat or hunt |
+| One finger | Look around |
+| Two fingers | Zoom in or out (when flying: change speed) |
+| Stick | Move; pushed all the way: faster |
+| Round buttons | What Space and C do for your animal: Jump, Leap, Fly, Dive, Land, Pounce, Creep, Up, Down |
+| Star button | Lay eggs or have young. It shows when you are ready |
+| Field guide, first page | Sound and coloured dots on or off |

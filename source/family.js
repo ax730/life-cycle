@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { rr, landH } from './world.js';
 
 // how long the young stay at home (seconds), and how grown they are when they leave
-export const NURSE = { bird: 50, raven: 54, hawk: 54, owl: 54, fox: 54, rabbit: 45, mouse: 40 }; // at most a minute of play
-const GROWN = { bird: .5, raven: .5, hawk: .5, owl: .5, fox: .35, rabbit: .3, mouse: .35 };
+export const NURSE = { bird: 50, raven: 54, hawk: 54, owl: 54, fox: 54, rabbit: 45, mouse: 40, squirrel: 50 }; // at most a minute of play
+const GROWN = { bird: .5, raven: .5, hawk: .5, owl: .5, fox: .35, rabbit: .3, mouse: .35, squirrel: .5 };
 // the parent's rhythm: seconds away, then seconds at home. With eggs it is mostly home.
 const AWAY = { bird: [8, 13], raven: [12, 18], hawk: [12, 18], owl: [12, 18], fox: [14, 20], rabbit: [15, 22], mouse: [12, 18] };
 const HOME = { bird: [5, 8], raven: [7, 10], hawk: [7, 10], owl: [7, 10], fox: [10, 15], rabbit: [7, 10], mouse: [7, 10] };
@@ -27,13 +27,14 @@ export const FamilyLife = {
   },
   kidsOf(f) { return f ? f.kids.filter(k => !k.gone && k.nurse > 0) : []; },
   // the young leave home
-  fledge(e) { e.nurse = 0; e.fam = null; e.goal = e.plan = null; e.timer = rr(2, 6); if (e.kind === 'bird' || e.kind === 'raven') e.state = 'perch'; },
+  fledge(e) { if (e.kind === 'squirrel') this.outOfNest(e); e.nurse = 0; e.fam = null; e.goal = e.plan = null; e.timer = rr(2, 6); if (e.kind === 'bird' || e.kind === 'raven') e.state = 'perch'; },
 
   // ----- the young at home -----
   nursling(e, dt) {
     const f = e.fam, mom = e.mom && !e.mom.gone ? e.mom : null; e.nurse -= dt; e.move.set(0, 0, 0); e.dash = false; e.prey = null; e.asleep = false;
     if (!f || e.nurse <= 0 || (f.nest && f.nest.gone)) return this.fledge(e);
     e.grow = Math.min(GROWN[e.kind], e.grow + dt * GROWN[e.kind] / NURSE[e.kind] * .6);
+    if (e.kind === 'squirrel') return this.squirrelKid(e);
     const tend = mom && (mom.rear === 'tend' || (mom.player && Math.hypot(mom.pos.x - f.home.x, mom.pos.z - f.home.z) < (flier(mom) ? 1.5 : 1.2)));
     if (f.nest) { // in the nest: sitting still, heads up and mouths open when the parent is there
       const n = f.nest, l = f.kids.filter(k => !k.gone), i = l.indexOf(e), m = l.length, k = n.b.size || .12, a = i / m * 6.283 + n.yaw, r = m > 1 ? .2 * k : 0;

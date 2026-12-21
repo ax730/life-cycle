@@ -19,6 +19,8 @@ export function makeSolids() {
     }
     Q[0] = ax + abx * v + acx * w; Q[1] = ay + aby * v + acy * w; Q[2] = az + abz * v + acz * w; return (x - Q[0]) ** 2 + (y - Q[1]) ** 2 + (z - Q[2]) ** 2;
   };
+  // straight up from p, a hair to one side
+  const up = (p, ex, ez) => { const px = p.x + ex, pz = p.z + ez, l = at(px, pz); if (!l) return false; let s = 0; for (const n of l) { if (F[n] & 2) continue; const o = n * 9, ax = P[o] - px, az = P[o + 2] - pz, bx = P[o + 3] - px, bz = P[o + 5] - pz, cx = P[o + 6] - px, cz = P[o + 8] - pz, u = bx * cz - bz * cx, v = cx * az - cz * ax, w = ax * bz - az * bx; if (!((u > 0 && v > 0 && w > 0) || (u < 0 && v < 0 && w < 0))) continue; if ((u * P[o + 1] + v * P[o + 4] + w * P[o + 7]) / (u + v + w) > p.y) s += u > 0 ? -1 : 1; } return s > 0; };
   const S = {
     // big: something that hides an animal from the camera (not a branch). close: it has open ends. thin: a plate, never counted for inside()
     add(geo, m, big, close = false, thin = false) {
@@ -38,9 +40,7 @@ export function makeSolids() {
         if (b >= r * r * .9999) return hit; hit = true; const d = Math.sqrt(b); if (d < 1e-6) { p.y += r; continue; } const q = r / d; p.set(x + (p.x - x) * q, y + (p.y - y) * q, z + (p.z - z) * q); } return hit;
     },
     // straight up from p: how many more times it leaves something solid than it enters one
-    inside(p) {
-      const l = at(p.x, p.z); if (!l) return false; let s = 0; for (const n of l) { if (F[n] & 2) continue; const o = n * 9, ax = P[o] - p.x, az = P[o + 2] - p.z, bx = P[o + 3] - p.x, bz = P[o + 5] - p.z, cx = P[o + 6] - p.x, cz = P[o + 8] - p.z, u = bx * cz - bz * cx, v = cx * az - cz * ax, w = ax * bz - az * bx; if (!((u > 0 && v > 0 && w > 0) || (u < 0 && v < 0 && w < 0))) continue; if ((u * P[o + 1] + v * P[o + 4] + w * P[o + 7]) / (u + v + w) > p.y) s += u > 0 ? -1 : 1; } return s > 0;
-    },
+    inside(p) { if (!up(p, 0, 0)) return false; return up(p, .0031, .0017) || up(p, -.0023, -.0037); }, // asked twice, as a line that just grazes an edge can count wrong
     // along the line from a to b: how far (0 to 1) until the first big solid
     cast(a, b) {
       const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dz), N = Math.max(1, Math.ceil(L / (C * .45))), seen = new Set(); let best = 1;
@@ -49,7 +49,7 @@ export function makeSolids() {
       return best;
     },
     // fly from p by (x, y, z): slides along what it meets and never ends up inside
-    slide(p, x, y, z, r) { const L = Math.hypot(x, y, z), n = Math.max(1, Math.ceil(L / (r * .7))); if (S.inside(p)) S.free(p); for (let i = 0; i < n; i++) { const ox = p.x, oy = p.y, oz = p.z; p.x += x / n; p.y += y / n; p.z += z / n; if (S.resolve(p, r) && S.inside(p)) { p.set(ox, oy, oz); return; } } },
+    slide(p, x, y, z, r) { const L = Math.hypot(x, y, z), n = Math.max(1, Math.ceil(L / (r * .7))); if (S.inside(p)) S.free(p); for (let i = 0; i < n; i++) { const ox = p.x, oy = p.y, oz = p.z; p.x += x / n; p.y += y / n; p.z += z / n; if (S.resolve(p, r) && S.inside(p)) { let ok = false; for (const [a, b, c] of [[x, 0, z], [0, y, 0], [x, 0, 0], [0, 0, z]]) { p.set(ox + a / n, oy + b / n, oz + c / n); S.resolve(p, r); if (!S.inside(p)) { ok = true; break; } } if (!ok) p.set(ox, oy, oz); } } /* caught on an edge: along it, not stuck */ },
     // a point that has to be free: up and out of whatever it is in
     free(p) { for (let i = 0; i < 160 && S.inside(p); i++) p.y += .06; return p; },
     // a camera that wants to be at p and looks at something at eye: in front of what stands between them (when near is set), and never inside anything
