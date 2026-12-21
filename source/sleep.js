@@ -19,6 +19,7 @@ export const SleepLife = {
   // Nobody sleeps in the open: each has a bed under a bush, in a crack or hollow, among the reeds, under a lily pad or in a burrow.
   bedFor(e) {
     const W = this.W, dist = q => Math.hypot(q.x - e.pos.x, q.z - e.pos.z), low = (l, f) => { let b = null, bd = 1e9; for (const q of l) { const d = f(q); if (d < bd) { bd = d; b = q; } } return b; }, at = (q, k) => ({ x: q.x, z: q.z, near: q.r * k });
+    const fam = this.familyBed(e); if (fam) return fam;
     switch (e.kind) {
       case 'fox': { // under the biggest bushes away from the pond, each fox at a place of its own
         const used = this.of('fox').filter(f => f !== e).map(f => f.bed), l = W.solids.filter(q => q.bush && !q.den && q.r > .3 && shoreDist(q.x, q.z) > 9 && !used.some(u => u && Math.hypot(u.x - q.x, u.z - q.z) < 9)); const q = low(l, q => dist(q) * .5 - q.r * 30) || this.cover(e.pos).bush; return at(q, .35); }

@@ -52,5 +52,5 @@ export const MouseLife = {
     if (s > .01) e.yaw = turn(e.yaw, Math.atan2(e.vel.x, e.vel.z), damp(12, dt)); const g = Math.max(landH(p.x, p.z), this.env.season === 3 ? 0 : -9), q = .03, sl = (landH(p.x + Math.sin(e.yaw) * q, p.z + Math.cos(e.yaw) * q) - landH(p.x - Math.sin(e.yaw) * q, p.z - Math.cos(e.yaw) * q)) / (2 * q); p.y = lerp(p.y, g, damp(25, dt)); e.pitch = lerp(e.pitch, -Math.atan(clamp(sl, -1.2, 1.2)), damp(10, dt));
     e.walk = (e.walk || 0) + s * dt * 105 / (.45 + .55 * e.grow); e.sit = lerp(e.sit || 0, e.munch > 0 || (s < .02 && Math.sin(e.t * .8) > .55) ? 1 : 0, damp(7, dt)); e.energy -= e.player ? dt * T.energyDrain * .8 : 0;
   },
-  balanceMice() { const n = this.count('mouse'); if (n < T.min.mouse) this.addMouse({ grow: rr(.3, 1) }); const l = this.of('mouse').filter(e => !e.player && !e.staged), x = l.length - T.max.mouse; if (x > 0) l.sort((a, b) => b.age - a.age).slice(0, x).forEach(e => { e.leaving = true; }); },
+  balanceMice() { const n = this.count('mouse'); if (n < T.min.mouse) this.addMouse({ grow: rr(.3, 1) }); const l = this.of('mouse').filter(e => !e.player && !e.staged && !e.fam && !(e.nurse > 0)), x = l.length - T.max.mouse; if (x > 0) l.sort((a, b) => b.age - a.age).slice(0, x).forEach(e => { e.leaving = true; }); },
 };

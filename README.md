@@ -1,6 +1,6 @@
 # Life Cycle
 
-One pond, one meadow. A nature game about the food chain: live as any of 20 animals, find food, stay alive and raise young.
+One pond, one meadow. A nature game about the food chain: live as any of 21 animals, find food, stay alive and raise young.
 
 **[Play it live in your browser](https://ax730.github.io/life-cycle/)**
 

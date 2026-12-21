@@ -5,6 +5,7 @@ import { loft, limb, ball, join, mesh } from './animals.js';
 import { T } from './tuning.js';
 
 export const BIRDS = ['sparrow', 'wren', 'robin'];
+const isBigBird = q => q.kind === 'hawk' || q.kind === 'owl' || q.kind === 'raven';
 const V = new THREE.Vector3(), MID = COVES.reduce((a, b) => a + b) / COVES.length, damp = (k, dt) => 1 - Math.exp(-k * dt);
 const turn = (a, b, k) => { let d = (b - a) % 6.28319; if (d > Math.PI) d -= 6.28319; if (d < -Math.PI) d += 6.28319; return a + d * k; };
 const K = {}; let shared = null;
@@ -70,16 +71,12 @@ export function makeBird(coat) {
     for (const [, l] of legs) { l.rotation.x = lerp(1.5, 2.9, open) + hop * .35; l.scale.setScalar(lerp(1, .55, open)); }
   } };
 }
-export function makeNest(coat) {
-  const rim = new THREE.TorusGeometry(.42, .17, 10, 26).rotateX(Math.PI / 2), bowl = new THREE.SphereGeometry(.45, 18, 8, 0, 6.3, 1.7, 1.4).scale(1, .6, 1); rim.deleteAttribute('uv'); bowl.deleteAttribute('uv');
-  paint(rim, (c, x, y, z) => c.set('#7b6240').multiplyScalar(.5 + fbm(x * 22, z * 22 + y * 30, 2) * 1.1)); paint(bowl, c => c.set('#4d3c26'));
-  const root = new THREE.Group(); root.add(mesh(join([rim, bowl, ...[0, 1, 2, 3].map(i => ball(Math.cos(i * 1.57) * .15, -.05, Math.sin(i * 1.57) * .15, .13, SKIN[coat]?.egg || '#e2d8c4', .78, .78, 1.05))]), patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide })))); return { root };
-}
+export { makeNest } from './nest.js';
 
 export const BirdLife = {
   initBirds() {
     const near = q => Math.hypot(q.x - Math.cos(MID) * 13, q.z - Math.sin(MID) * 13), W = this.W; this.nests = W.solids.filter(s => s.bush && !s.den).sort((a, b) => near(a) - near(b)).slice(0, 10); for (const q of this.places) for (const b of q.nest || []) if (!this.nests.includes(b)) this.nests.push(b);
-    this.birdSpots = [...this.nests.map(s => ({ x: s.x, y: s.crown, z: s.z })), ...W.stumps.map(s => ({ x: s.x, y: s.top + .005, z: s.z })), ...W.rocks.slice().sort((a, b) => near(a) - near(b)).slice(0, 7).map(r => ({ x: r.x, y: W.climb(r.x, r.z) + .005, z: r.z }))].filter(p => near(p) < 26); for (const q of this.places) this.birdSpots.push(...q.perch);
+    this.birdSpots = [...this.nests.map(s => ({ x: s.x, y: s.crown, z: s.z })), ...W.stumps.map(s => ({ x: s.x, y: s.top + .005, z: s.z })), ...W.rocks.slice().sort((a, b) => near(a) - near(b)).slice(0, 7).map(r => ({ x: r.x, y: W.climb(r.x, r.z) + .005, z: r.z }))].filter(p => near(p) < 26); for (const q of this.places) this.birdSpots.push(...q.perch); this.lowPerches();
     for (let i = 0; i < T.start.bird; i++) this.addBird(i % 3);
   },
   addBird(i, o = {}) { const p = o.at || this.birdSpots[Math.floor(Math.random() * this.birdSpots.length)]; return this.add('bird', new THREE.Vector3(p.x, p.y, p.z), { coat: BIRDS[i % 3], grow: 1, state: 'perch', ...o }); },
@@ -94,7 +91,7 @@ export const BirdLife = {
   },
   birdFood(p, r) { const s = this.nearSeed(p, r), c = this.nearCricket(p, r * .7); return c && (!s || Math.random() < .35) ? { o: c, cricket: true } : s ? { o: s } : null; },
   peckAt(e, f) { f.cricket ? this.takeCricket(e, f.o) : this.takeSeed(e, f.o); e.munch = .9; },
-  farSpot(p, least = 1.5) { let b = this.birdSpots[0], s = 1e9; for (let i = 0; i < 9; i++) { const q = this.birdSpots[Math.floor(Math.random() * this.birdSpots.length)], d = Math.hypot(q.x - p.x, q.z - p.z) + Math.random() * 5; if (d > least && d < s && !this.list.some(h => (h.kind === 'hawk' || h.kind === 'owl' || h.kind === 'raven') && h.state === 'perch' && Math.hypot(h.pos.x - q.x, h.pos.y - q.y, h.pos.z - q.z) < 2)) { s = d; b = q; } } return b; },
+  farSpot(p, least = 1.5) { if (Math.random() < .22) { const l = this.hops.filter(q => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d > least && d < 9; }), h = l[Math.floor(Math.random() * l.length)]; if (h && !this.list.some(q => isBigBird(q) && Math.hypot(q.pos.x - h.x, q.pos.z - h.z) < 2)) return h; } /* a rock, a log or a dead branch close by */ if (Math.random() < T.zones.pull * .6) { const h = this.hotPerch(); if (h && Math.hypot(h.x - p.x, h.z - p.z) > least && !this.list.some(q => isBigBird(q) && q.state === 'perch' && Math.hypot(q.pos.x - h.x, q.pos.y - h.y, q.pos.z - h.z) < 2)) return h; } let b = this.birdSpots[0], s = 1e9; for (let i = 0; i < 9; i++) { const q = this.birdSpots[Math.floor(Math.random() * this.birdSpots.length)], d = Math.hypot(q.x - p.x, q.z - p.z) + Math.random() * 5; if (d > least && d < s && !this.list.some(h => (h.kind === 'hawk' || h.kind === 'owl' || h.kind === 'raven') && h.state === 'perch' && Math.hypot(h.pos.x - q.x, h.pos.y - q.y, h.pos.z - q.z) < 2)) { s = d; b = q; } } return b; },
   ai_bird(e, dt) {
     const n = this.env, out = n.dark || n.raining; e.move.set(0, 0, 0); e.timer -= dt; e.dash = false; if (e.leaving && this.eye && e.pos.distanceTo(this.eye) > 9) return this.remove(e); if (e.munch > 0) return; if (e.prey) { if (out) e.prey = null; else return this.birdHunt(e, dt); }
     if (e.state === 'ground') { const s = this.nearest(e.pos, 'snake', 1, q => q.vel.length() > .17 || q.pos.distanceTo(e.pos) < .2 || q.st > 0); if (s && Math.random() < dt * 5) { e.plan = { perch: this.farSpot(e.pos) }; this.takeOff(e); } }
@@ -125,9 +122,9 @@ export const BirdLife = {
     e.energy -= e.player ? dt * T.energyDrain * .8 : 0;
   },
   nestBush(p) { let b = null, bd = 1e9; for (const s of this.nests) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; b = s; } } return { bush: b, d: bd, at: { x: b.x, y: b.crown, z: b.z } }; },
-  layNest(e) { e.fed = 0; const b = this.nestBush(e.pos).bush; return this.add('clutch', new THREE.Vector3(b.x + .12, b.crown - .03, b.z + .05), { of: 'bird', coat: e.coat, dur: 45, yaw: rr(0, 6) }); },
+  layNest(e) { e.fed = 0; const b = this.nestBush(e.pos).bush, c = this.add('clutch', new THREE.Vector3(b.x + .12, b.crown - .03, b.z + .05), { of: 'bird', coat: e.coat, mom: e, mine: !!e.player, dur: 45, yaw: rr(0, 6) }); this.brood(e, c); return c; },
   balanceBirds() {
-    const { season: s, through: p } = this.env, all = this.of('bird').filter(e => !e.player && !e.staged);
+    const { season: s, through: p } = this.env, all = this.of('bird').filter(e => !e.player && !e.staged && !e.fam && !(e.nurse > 0));
     if (s === 3 || (s === 2 && p > .7)) { const go = all.find(e => e.coat !== 'sparrow' && (!this.eye || e.pos.distanceTo(this.eye) > 8)); if (go) this.remove(go); if (this.count('bird') < 3) this.addBird(0); return; } // wrens and robins head south
     if (this.count('bird') < T.min.bird) this.addBird(Math.floor(Math.random() * 3)); const x = all.length - T.max.bird; if (x > 0) all.sort((a, b) => b.age - a.age).slice(0, x).forEach(e => { e.leaving = true; });
   },

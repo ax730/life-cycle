@@ -69,12 +69,12 @@ export const HawkLife = {
   makeRoom(p, me) { for (const h of this.list) if (h !== me && !h.gone && !h.player && isBig(h)) { if (h.plan === p) h.plan = null; if (h.state === 'perch' && Math.hypot(h.pos.x - p.x, h.pos.y - p.y, h.pos.z - p.z) < .9) { h.prey = null; h.plan = this.roost(h); this.hawkUp(h); } } },
   addRaptor(kind, o = {}) { const p = o.at || this.roost(); return this.add(kind, new THREE.Vector3(p.x, p.y, p.z), { grow: 1, state: 'perch', timer: rr(3, 20), cool: rr(15, 50), open: 0, ...o }); },
   // where a hawk cannot get at an animal
-  hidden(q) { if (q.kind === 'bass' || q.kind === 'minnow') return q.gone || this.fishSafe(q); return q.gone || q.hib || (q.kind === 'snake' && !!q.up) || !!q.climb || (q.kind === 'gopher' ? q.under > .5 : false) || (q.kind === 'duck' && (q.dive > 0 || q.state === 'fly')) || (q.kind === 'bat' && q.state === 'hang') || q.pos.y < -.05 || (q.kind === 'bird' && q.state !== 'ground') || (q.kind === 'frog' && q.state === 'swim' && q.pos.y < -.03) || this.cover(q.pos).d < (q.kind === 'rabbit' ? .2 : .12); },
+  hidden(q) { if (q.kind === 'bass' || q.kind === 'minnow') return q.gone || this.fishSafe(q); return q.gone || q.hib || q.inLog || (q.kind === 'snake' && !!q.up) || !!q.climb || (q.kind === 'gopher' ? q.under > .5 : false) || (q.kind === 'duck' && (q.dive > 0 || q.state === 'fly')) || (q.kind === 'bat' && q.state === 'hang') || q.pos.y < -.05 || (q.kind === 'bird' && q.state !== 'ground') || (q.kind === 'frog' && q.state === 'swim' && q.pos.y < -.03) || this.cover(q.pos).d < (q.kind === 'rabbit' ? .2 : .12); },
   nearTree(p, e) { let b = null, bd = 1e9; for (const s of this.treeSpots) { if (e && !this.vacant(s, e)) continue; const d = Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z); if (d < bd) { bd = d; b = s; } } return { at: b, d: bd }; },
   // the player starts in the air over the busy corner, with a clear view
   launch(e) { const c = this.hawkHome; if (e.state === 'perch') { const a = Math.atan2(c.x - e.pos.x, c.z - e.pos.z); e.pos.x += Math.sin(a) * 5; e.pos.z += Math.cos(a) * 5; e.yaw = a; } this.hawkUp(e); e.open = 1; e.munch = 0; e.hub = { x: c.x, z: c.z, r: 8, h: e.kind === 'owl' ? 6 : 9 }; },
-  layAerie(e) { e.fed = 0; const s = this.nearTree(e.pos).at; return this.add('clutch', new THREE.Vector3(s.x, s.y + .03, s.z), { of: e.kind, coat: e.kind, mom: e, mine: !!e.player, dur: 45, yaw: rr(0, 6) }); },
-  hawkUp(e) { if (e.state === 'fly') return; e.state = 'fly'; e.munch = 0; e.vel.set(Math.sin(e.yaw) * 2, 2.2, Math.cos(e.yaw) * 2); if (e.kind !== 'owl') this.on.flutter?.(e); } /* an owl flies without a sound */,
+  layAerie(e) { e.fed = 0; const s = this.nearTree(e.pos).at, c = this.add('clutch', new THREE.Vector3(s.x, s.y + .03, s.z), { of: e.kind, coat: e.kind, mom: e, mine: !!e.player, dur: 45, yaw: rr(0, 6) }); this.brood(e, c); return c; },
+  hawkUp(e) { if (e.state === 'fly') return; e.state = 'fly'; e.jump = e.hopAt = null; e.munch = 0; e.vel.set(Math.sin(e.yaw) * 2, 2.2, Math.cos(e.yaw) * 2); if (e.kind !== 'owl') this.on.flutter?.(e); } /* an owl flies without a sound */,
   // fly to a branch and settle; true once there
   hawkTo(e, p, dt) {
     if (e.state === 'perch' && e.pos.distanceTo(V.set(p.x, p.y, p.z)) < .5) return true; this.hawkUp(e); const dx = p.x - e.pos.x, dz = p.z - e.pos.z, flat = Math.hypot(dx, dz), dy = p.y + (flat > 3 ? Math.min(2, flat * .1) : 0) - e.pos.y, d = Math.hypot(dx, dy, dz);
@@ -113,6 +113,7 @@ export const HawkLife = {
   },
   up_hawk(e, dt) {
     const H = T[e.kind], p = e.pos, W = this.W, water = landH(p.x, p.z) < .005, g = water ? .2 : W.climb(p.x, p.z); e.munch = Math.max(0, (e.munch || 0) - dt); if (e.player && e.state !== 'fly' && e.move.lengthSq() > .02 && !(e.munch > 0)) this.hawkUp(e);
+    if (e.jump) { this.stepHop(e, dt); e.power = 1; e.sweep = 0; e.energy -= e.player ? dt * T.energyDrain * .55 : 0; return; } // a hop from one perch to the next
     if (e.state === 'fly') {
       const idle = e.player && e.move.lengthSq() < .01; if (idle) { e.hub ||= { x: p.x + Math.cos(e.yaw) * 6, z: p.z - Math.sin(e.yaw) * 6, r: 6, h: Math.max(p.y, g + 6) }; this.circle(e, e.hub, e.hub.r, e.hub.h, .62); } else e.hub = null; // left alone, it circles
       e.vel.lerp(V.copy(e.move).clampLength(0, 1).multiplyScalar(e.dash ? H.dive : H.speed), damp(e.dash ? 5 : 2.4, dt)); p.addScaledVector(e.vel, dt); W.block(p); if (p.y < g) { p.y = g; e.vel.y = Math.max(0, e.vel.y); } if (p.y > 30) p.y = 30; const r = Math.hypot(p.x, p.z); if (r > EDGE) { p.x *= EDGE / r; p.z *= EDGE / r; }
@@ -126,5 +127,5 @@ export const HawkLife = {
   },
   ai_owl(e, dt) { this.ai_hawk(e, dt); }, up_owl(e, dt) { this.up_hawk(e, dt); },
   balanceHawks() { for (const k of ['hawk', 'owl', 'raven']) this.balanceRaptor(k); },
-  balanceRaptor(k) { if (this.count(k) < T.min[k]) this.addRaptor(k); const l = this.of(k).filter(e => !e.player && !e.staged), x = l.length - T.max[k]; if (x > 0) l.sort((a, b) => b.age - a.age).slice(0, x).forEach(e => { e.leaving = true; }); },
+  balanceRaptor(k) { if (this.count(k) < T.min[k]) this.addRaptor(k); const l = this.of(k).filter(e => !e.player && !e.staged && !e.fam && !(e.nurse > 0)), x = l.length - T.max[k]; if (x > 0) l.sort((a, b) => b.age - a.age).slice(0, x).forEach(e => { e.leaving = true; }); },
 };
