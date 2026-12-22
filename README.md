@@ -23,8 +23,6 @@ All keys are in [Shortcuts.md](Shortcuts.md). Press Tab in the game to open the 
 
 Only needed if you change the code. Install [Node.js](https://nodejs.org), then in the `source` folder run `npm install` and `npm run build`. This writes a new `index.html`.
 
-## Copyright
-
-© 2026 Ira Shain. All rights reserved.
+## Credits
 
 The game uses [three.js](https://threejs.org), which has its own MIT licence: see [source/third-party/three.js.txt](source/third-party/three.js.txt).
