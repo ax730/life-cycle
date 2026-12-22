@@ -64,10 +64,13 @@ function build(type) {
   }
   const LEAF = ['#8a6a3a', '#a08048', '#6f7a3c', '#7d5a34', '#5f8a3a', '#9a7444', '#837044'];
   for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + rr(-.3, .3), y = rr(-.16, .06), r = ringR(y) + .02; parts.push(place(leaf(rr(.16, .24), rr(.05, .07), LEAF[i]), Math.cos(a) * r, y, Math.sin(a) * r, rr(.6, 1.4), -a + Math.PI / 2 + rr(-.6, .6), rr(-.5, .5))); }
+  if (type === 'stick') for (let i = 0; i < 95; i++) { // big birds pile up sticks in the fork first, wide at the top and narrow at the foot
+    const y0 = -.1 - Math.pow(rnd(), 1.3) * .5, r0 = .5 + (y0 + .1) * .7, a = rr(0, 6.283), w = rr(.5, 1.5) * (rnd() < .5 ? 1 : -1), r = rr(.75, 1.05) * Math.max(.1, r0), p = (g, k, y) => new THREE.Vector3(Math.cos(g) * r * k, y, Math.sin(g) * r * k), d = rr(-.1, .1); parts.push(twig([p(a, 1.12, y0 + d), p(a + w * .5, .9, y0), p(a + w, 1.12, y0 - d)], rr(.01, .019), .5, 4, BARK));
+  }
   return flat(parts);
 }
 // the far nest: a rough cup and its lining, a few hundred triangles
-function buildFar(type) { const down = type === 'down', g = paint(new THREE.LatheGeometry(PROF, 10), (c, x, y, z, i) => c.set(i % PROF.length >= 6 ? (down ? '#d8d2c2' : '#a8936a') : down ? '#7a6644' : '#5a4630').multiplyScalar(.85 + vn(i, 3) * .3)); return g.toNonIndexed(); }
+function buildFar(type) { const down = type === 'down', g = paint(new THREE.LatheGeometry(PROF, 10), (c, x, y, z, i) => c.set(i % PROF.length >= 6 ? (down ? '#d8d2c2' : '#a8936a') : down ? '#7a6644' : '#5a4630').multiplyScalar(.85 + vn(i, 3) * .3)); if (type !== 'stick') return g.toNonIndexed(); return flat([g, paint(new THREE.CylinderGeometry(.48, .12, .5, 10, 1, true).translate(0, -.36, 0), (c, x, y, z, i) => c.set('#5a4630').multiplyScalar(.75 + vn(i, 5) * .3))]); }
 function liningTex(down) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); seed = down ? 77 : 99;
   g.fillStyle = down ? '#c9c0ad' : '#9c875f'; g.fillRect(0, 0, 256, 256);
@@ -77,7 +80,7 @@ function liningTex(down) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 1); t.anisotropy = 8; return t;
 }
 
-const SHARED = {}, EGGS = {}; let MAT = null;
+const SHARED = {}, EGGS = {}; let MAT = null, OLD = null;
 function shared(type) {
   if (SHARED[type]) return SHARED[type]; MAT ||= patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide }));
   const lin = new THREE.LatheGeometry(PROF.slice(4), 32); lin.deleteAttribute('normal'); lin.computeVertexNormals();
@@ -90,13 +93,14 @@ function eggs(key, k) {
   return EGGS[key] = flat(l);
 }
 // build everything once while the game loads, so laying eggs never makes the game stutter
-export function warmNests() { shared('twig'); shared('down'); for (const k of Object.keys(EGG)) eggs(k, nestScale(['wren', 'sparrow', 'robin'].includes(k) ? 'bird' : k, k)); }
+export function warmNests() { shared('twig'); shared('down'); shared('stick'); for (const k of Object.keys(EGG)) eggs(k, nestScale(['wren', 'sparrow', 'robin'].includes(k) ? 'bird' : k, k)); }
 
 export function makeNest(of, coat) {
-  const type = of === 'duck' ? 'down' : 'twig', S = shared(type), key = of === 'bird' ? coat : of, k = nestScale(of, coat), root = new THREE.Group();
-  const near = new THREE.Mesh(S.near, MAT), lining = new THREE.Mesh(S.lin, S.linM), far = new THREE.Mesh(S.far, MAT), egg = new THREE.Mesh(eggs(EGG[key] ? key : 'sparrow', k), MAT);
+  const type = of === 'duck' ? 'down' : of === 'bird' ? 'twig' : 'stick', S = shared(type), key = of === 'bird' ? coat : of, k = nestScale(of, coat), root = new THREE.Group();
+  if (of === 'owl' && !OLD) { OLD = MAT.clone(); OLD.onBeforeCompile = MAT.onBeforeCompile; OLD.customProgramCacheKey = MAT.customProgramCacheKey; OLD.color.set('#a9a7a0'); OLD.lin = S.linM.clone(); OLD.lin.onBeforeCompile = S.linM.onBeforeCompile; OLD.lin.customProgramCacheKey = S.linM.customProgramCacheKey; OLD.lin.color.set('#8d8270'); } /* an owl builds nothing: it takes over an old nest, grey and flattened by the weather */ const M = of === 'owl' ? OLD : MAT, near = new THREE.Mesh(S.near, M), lining = new THREE.Mesh(S.lin, of === 'owl' ? OLD.lin : S.linM), far = new THREE.Mesh(S.far, M), egg = new THREE.Mesh(eggs(EGG[key] ? key : 'sparrow', k), MAT);
   near.castShadow = true; for (const m of [near, lining, far, egg]) { m.receiveShadow = true; root.add(m); } far.visible = false;
   if (of === 'duck') { for (const m of [near, lining, far]) m.scale.y = .6; egg.position.y = .036; } // a shallow scrape on the ground
+  if (of === 'owl') for (const m of [near, lining, far]) { m.scale.y = .86; m.rotation.z = .05; }
   let lod = 0; // 0 near, 1 far, 2 hidden
   return { root, size: k, eggs: egg, lod(d) { const w = k * 1.12, l = d < w * 45 ? 0 : d < w * 260 ? 1 : 2; if (l === lod) return; lod = l; near.visible = lining.visible = l === 0; far.visible = l === 1; egg.visible = l < 2 && !root.userData.hatched; } , hatched() { root.userData.hatched = true; egg.visible = false; } };
 }

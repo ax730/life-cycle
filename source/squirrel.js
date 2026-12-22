@@ -1,6 +1,7 @@
 // The fox squirrel: awake by day and all winter. It runs up trunks and along branches, leaps, eats acorns, seeds and berries,
 // buries acorns in autumn and digs them up in winter, and sleeps and raises its young in a nest of leaves high in a tree.
 import * as THREE from 'three';
+import { seat, DREY } from './crooks.js';
 import { patch, paint, fbm, C, clamp, lerp, smooth, rr, landH, EDGE } from './world.js';
 import { loft, limb, ball, join, mesh } from './animals.js';
 import { deal, smoother } from './lod.js';
@@ -78,11 +79,10 @@ export const SquirrelLife = {
     this.acorns = Array.from({ length: 44 }, () => ({ pos: new THREE.Vector3(), dead: 1, y: 0, v: 0, yaw: rr(0, 6), fresh: true })); this.caches = [];
     const many = (g, n, cast) => { const o = new THREE.InstancedMesh(g, fur(), n); o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = true; o.layers.set(1); this.scene.add(o); return o; };
     this.acornM = many(nutGeo(), 44, true); deal(this.scene, this.acornM, smoother(nutGeo(), 5), .022); this.digM = many(paint(bare(new THREE.SphereGeometry(1, 10, 6).scale(1, .24, 1)), (c, x, y, z) => c.set('#4a3524').lerp(C('#6d5036'), fbm(x * 5, z * 5 + y * 3, 2))), 40, false); this.digM.count = 0;
-    // three nests in the oak, where the branches a snake can climb meet the trunk; one more in a tree nearby
-    const sp = oak.spots.filter(s => s.on && s.way).sort((a, b) => b.y - a.y).filter((s, i, l) => l.slice(0, i).every(q => Math.hypot(q.x - s.x, q.z - s.z) > 1.5)).slice(0, 3);
-    this.dreys = [...sp.map(s => { const L = s.on.L, at = s.on.t, v = topOf(L, at); surf(L, at, v, A); return { on: { L, t: at, v }, tree: oak, spot: s, x: A.p.x, y: A.p.y + .19, z: A.p.z }; }), ...[[near[0], 2]].map(([t, i]) => { const l = t.limbs.filter(l => l.depth === 1), L = l[i % l.length], at = .8, v = topOf(L, at); surf(L, at, v, A); return { on: { L, t: at, v }, tree: t, x: A.p.x, y: A.p.y + .19, z: A.p.z }; })];
-    for (const q of this.dreys) this.scene.add(dreyMesh(q)); oak.spots = oak.spots.filter(s => !sp.includes(s)); this.treeSpots = this.treeSpots?.filter(s => !sp.includes(s)); // hawks don't sit in a nest of leaves
-    for (let i = 0; i < T.start.squirrel; i++) this.addSquirrel({ grow: 1, coat: SQ_COATS[i === 1 ? 1 : 0], home: this.dreys[i % 4] }); this.settleSquirrels(this.env.season);
+    // three nests in the oak and one in a tree nearby, each in the crook where a branch leaves the trunk
+    const crooks = (t, n) => t.spots.map(s => seat(t, s, DREY, true)).filter(Boolean).sort((a, b) => b.y - a.y).filter((s, i, l) => l.slice(0, i).every(q => Math.hypot(q.x - s.x, q.y - s.y, q.z - s.z) > 1.3)).slice(0, n), drey = c => { const L = c.on.L, at = Math.max(c.on.t, gate(L).u0 + .06); const v = topOf(L, at); surf(L, at, v, A); return { on: { L, t: at, v }, foot: A.p.clone(), tree: c.of, spot: c, x: c.cx, y: c.mid, z: c.cz }; };
+    this.dreys = crooks(oak, 3).map(drey); for (const t of near) if (this.dreys.length < 4) this.dreys.push(...crooks(t, 1).map(drey)); const taken = s => this.dreys.some(d => d.spot.spot === s); for (const q of this.dreys) this.scene.add(dreyMesh(q)); for (const t of this.W.trees) t.spots = t.spots.filter(s => !taken(s)); this.treeSpots = this.treeSpots?.filter(s => !taken(s)); this.hawkSpots = this.hawkSpots?.filter(s => !taken(s)); // hawks don't sit in a nest of leaves
+    for (let i = 0; i < T.start.squirrel; i++) this.addSquirrel({ grow: 1, coat: SQ_COATS[i === 1 ? 1 : 0], home: this.dreys[i % this.dreys.length] }); this.settleSquirrels(this.env.season);
   },
   underOak(p) { const o = this.W.oak; for (let i = 0; i < 30; i++) { const a = rr(0, 6.283), d = lerp(o.r + .3, o.crown * .95, Math.sqrt(Math.random())), x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d; if (landH(x, z) > .03 && this.W.solids.every(q => Math.hypot(q.x - x, q.z - z) > q.r + .05)) return p.set(x, landH(x, z), z); } return p.set(o.x + 2.5, landH(o.x + 2.5, o.z), o.z); },
   settleSquirrels(s) { if (!this.acorns) return; for (const a of this.acorns) { a.fresh = true; if (s === 2) { a.dead = Math.random() < .55 ? 0 : rr(2, 60); this.underOak(a.pos); a.y = a.v = 0; } else a.dead = 1; } if (s === 3) while (this.caches.length < 16) this.buryAt(this.underOak(V)); if (s < 2) this.caches.length = 0; this.digM.fresh = true; },
@@ -94,7 +94,7 @@ export const SquirrelLife = {
     if (this.digM.fresh) { this.digM.fresh = false; this.caches = this.caches.filter(c => !(c.dead > 0)); this.digM.count = this.caches.length; this.caches.forEach((c, i) => { o3.position.copy(c.pos); o3.rotation.set(0, i * 2.4, 0); o3.scale.setScalar(.055 + (i % 3) * .008); o3.updateMatrix(); this.digM.setMatrixAt(i, o3.matrix); }); this.digM.instanceMatrix.needsUpdate = true; }
   },
   nearAcorn(p, r) { let b = null, bd = r; for (const a of this.acorns) if (a.dead <= 0 && a.y === 0) { const d = Math.hypot(a.pos.x - p.x, a.pos.z - p.z); if (d < bd) { bd = d; b = a; } } return b; },
-  nearDrey(p) { let b = null, bd = 1e9; for (const q of this.dreys) { const d = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z); if (d < bd) { bd = d; b = q; } } return { drey: b, d: bd }; },
+  nearDrey(p) { let b = null, bd = 1e9; for (const q of this.dreys) { const d = Math.min(Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z), q.foot.distanceTo(p)); /* in the nest, or on the branch beside it */ if (d < bd) { bd = d; b = q; } } return { drey: b, d: bd }; },
   // picks up an acorn: to eat it, or to carry it off and bury it
   takeAcorn(e, a, keep) { a.dead = rr(20, 50); a.fresh = true; e.hold = true; if (keep) { e.carry = true; return; } this.gain(e, 'acorn'); e.munch = e.player ? 1.8 : rr(5, 8); this.on.gnat?.(e); },
   digUp(e, c) { c.dead = 1; this.digM.fresh = true; e.dig = 0; e.hold = true; this.gain(e, 'acorn'); e.munch = e.player ? 1.8 : rr(5, 8); this.on.gnat?.(e); },
@@ -133,7 +133,7 @@ export const SquirrelLife = {
     const c = L ? L.tree : to, d = this.toward(e, c); if (L ? d < c.r + .34 : d < reach) { if (L) this.sqMount(e, c); return !L; } this.roundTrees(e, L && c, d); return false;
   },
   // a trunk in the way: run past it, on the shorter side
-  roundTrees(e, goal, d) { const p = e.pos, mx = e.move.x, mz = e.move.z; for (const t of this.W.trees) { if (t === goal) continue; const x = t.x - p.x, z = t.z - p.z, on = x * mx + z * mz, R = t.r + .3; if (on < 0 || on > Math.min(d, 5)) continue; const off = x * mz - z * mx; if (Math.abs(off) > R) continue; const q = Math.hypot(x, z), a = Math.asin(clamp(R / q, 0, 1)) + .1, s = off > 0 ? 1 : -1, b = Math.atan2(x, z) + s * a; e.move.set(Math.sin(b), 0, Math.cos(b)); return; } },
+  roundTrees(e, goal, d) { const p = e.pos, mx = e.move.x, mz = e.move.z; for (const t of this.W.trees) { if (t === goal) continue; const x = t.x - p.x, z = t.z - p.z, on = x * mx + z * mz, R = t.r + .3; if (on < 0 || on > Math.min(d, 5)) continue; const off = x * mz - z * mx; if (Math.abs(off) > R) continue; const q = Math.hypot(x, z), a = Math.asin(clamp(R / q, 0, 1)) + .1, s = off > 0 ? -1 : 1, b = Math.atan2(x, z) + s * a; e.move.set(Math.sin(b), 0, Math.cos(b)); return; } },
   // through the air to another branch, a trunk or the ground: a true arc, 9.81 m/s2
   sqFling(e, to, on) { const from = e.pos.clone(), flat = Math.hypot(to.x - from.x, to.z - from.z), dy = to.y - from.y; let dur = Math.max(.26, flat / T.squirrel.leap); if (dy < -.6) dur = Math.max(dur, (1.1 + Math.sqrt(1.21 - 19.62 * dy)) / 9.81); e.fling = { t: 0, dur, from, v: new THREE.Vector3((to.x - from.x) / dur, dy / dur + 4.905 * dur, (to.z - from.z) / dur), on }; e.on = null; e.ab = null; e.munch = 0; e.off?.set(0, 0, 0); },
   // the best thing to land on in that direction
@@ -190,7 +190,7 @@ export const SquirrelLife = {
     if (e.nested) { if (e.timer < 0) { e.nested = false; e.snug = null; } return; }
     if (e.munch > 0) return; let q = e.plan; if (!q || (q.t -= dt) < 0) { q = e.plan = this.squirrelPlan(e); e.dig = 0; }
     if (q.k === 'sit') { if (q.there || this.sqGo(e, q.to)) { q.there = true; if ((q.stay -= dt) < 0) e.plan = null; } else e.dash = !!q.fast; }
-    else if (q.k === 'leap') { if (this.treeGo(e, q.from)) { this.sqFling(e, q.to.p, q.to); e.plan = { k: 'sit', to: { L: q.to.L, t: Math.min(.9, q.to.t + .1) }, stay: rr(3, 7), t: 20 }; } else e.dash = true; }
+    else if (q.k === 'leap') { if (e.on?.L.tree !== q.from.L.tree) e.plan = null; /* it came down, or is in another tree by now */ else if (this.treeGo(e, q.from)) { this.sqFling(e, q.to.p, q.to); e.plan = { k: 'sit', to: { L: q.to.L, t: Math.min(.9, q.to.t + .1) }, stay: rr(3, 7), t: 20 }; } else e.dash = true; }
     else if (q.k === 'bury') { if (e.dig > 0 || this.sqGo(e, q.to, .15)) { e.move.set(0, 0, 0); e.dig = (e.dig || 0) + dt; if (e.dig > 2.6) { this.buryIt(e); e.plan = null; } } else e.dash = Math.sin(e.t * 1.3) > -.4; }
     else {
       const o = q.o; if (o.dead > 0) { e.plan = null; e.dig = 0; return; }

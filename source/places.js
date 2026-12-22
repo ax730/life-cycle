@@ -7,7 +7,7 @@ import { T } from './tuning.js';
 // how often each kind goes to one of these places instead of the pond's busy corner, and which ones it likes
 const LIKES = {
   cricket: [.5, 'log', 'seep', 'berry', 'flowers'], snake: [.6, 'pile', 'pile', 'log', 'berry', 'seep'], fox: [.55, 'pile', 'log', 'seep', 'berry'], raven: [.5, 'log', 'seep', 'pile', 'berry', 'flowers'],
-  hawk: [.55, 'pile', 'log', 'seep', 'berry', 'flowers'], bat: [.35, 'seep', 'seep', 'log', 'flowers'], firefly: [.35, 'seep', 'log', 'flowers'], lizard: [.45, 'pile', 'pile', 'log', 'flowers', 'berry'], dragonfly: [.07, 'seep'], butterfly: [.4, 'flowers', 'seep'],
+  hawk: [.55, 'pile', 'log', 'seep', 'berry', 'flowers'], bat: [.35, 'seep', 'seep', 'log', 'flowers'], firefly: [.35, 'seep', 'log', 'flowers'], moth: [.6, 'flowers', 'flowers', 'berry', 'log'], lizard: [.45, 'pile', 'pile', 'log', 'flowers', 'berry'], dragonfly: [.07, 'seep'], butterfly: [.4, 'flowers', 'seep'],
 };
 // HOT ZONES: the pond, the boulder pile, the fallen giant and the seep take turns being the busiest place, a few minutes each.
 // Whoever likes the busy one goes there more; the berry thicket and the flower patch still get visits, but fewer.

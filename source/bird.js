@@ -108,6 +108,7 @@ export const BirdLife = {
     if (e.jump) { this.stepHop(e, dt); e.energy -= e.player ? dt * T.energyDrain * .8 : 0; return; } e.jumpRest = (e.jumpRest || 0) - dt;
     if (e.player && e.state !== 'fly' && e.move.y > .3) this.takeOff(e); else if (e.player && e.state === 'perch' && Math.hypot(e.move.x, e.move.z) > .1) { this.hopOff(e, e.move.x, e.move.z); if (e.jump) return; }
     if (e.state === 'fly') {
+      if (e.player && e.move.lengthSq() < .01) { e.hub ||= { x: p.x + Math.cos(e.yaw) * 3.5, z: p.z - Math.sin(e.yaw) * 3.5, h: Math.max(p.y, Math.max(0, g) + 1.4) }; this.circle(e, e.hub, 3.5, e.hub.h, .6); } else e.hub = null; // left alone, it flies on in a gentle curve
       e.vel.lerp(V.copy(e.move).clampLength(0, 1).multiplyScalar(e.dash ? B.dash : B.speed), damp(3.2, dt)); p.addScaledVector(e.vel, dt); W.block(p); const low = water ? .12 : g; if (p.y < low) { p.y = low; e.vel.y = Math.max(0, e.vel.y); } if (p.y > 22) p.y = 22; const r = Math.hypot(p.x, p.z); if (r > EDGE) { p.x *= EDGE / r; p.z *= EDGE / r; }
       if (e.player && !water && p.y < g + .05 && e.move.y <= .12) { e.state = 'ground'; e.hopT = 0; e.vel.multiplyScalar(.15); this.on.land?.(e); }
       const s = Math.hypot(e.vel.x, e.vel.z), y0 = e.yaw; if (s > .25) e.yaw = turn(e.yaw, Math.atan2(e.vel.x, e.vel.z), damp(6, dt)); e.bank = lerp(e.bank || 0, clamp(Math.sin(y0 - e.yaw) * 14, -.7, .7), damp(5, dt)); e.pitch = lerp(e.pitch, clamp(-e.vel.y * .16, -.7, .6), damp(6, dt));

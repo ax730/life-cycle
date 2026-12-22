@@ -23,6 +23,8 @@ import { SleepLife } from './sleep.js';
 import { PlaceLife } from './places.js';
 import { ClimbLife } from './climb.js';
 import { FireflyLife } from './fireflies.js';
+import { MothLife } from './moths.js';
+import { CrookLife } from './crooks.js';
 import { makeFrog, makeTadpole, makeLarva, makeDragonfly, makeEggs } from './animals.js';
 
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
@@ -58,7 +60,7 @@ export class Sim {
     for (let i = 0; i < T.start.larva; i++) this.add('larva', this.inPond(), { grow: rr(.2, .9), meals: i % 2 });
     for (let i = 0; i < T.start.frog; i++) { const seep = i > 8 && this.placeOf('seep'), l = seep ? seep.sit : W.perches, p = l[Math.floor(Math.random() * l.length)]; this.add('frog', new THREE.Vector3(p.x, seep ? p.y + .3 : 1, p.z), { size: rr(.8, 1) }); }
     for (let i = 0; i < T.start.dragonfly; i++) this.add('dragonfly', this.inPond().setY(rr(.4, 1.8)));
-    this.initPace(); this.initLand(); this.initMice(); this.initMammals(); this.initButterflies(); this.initDucks(); this.initFish(); warmNests(); this.initBirds(); this.initHawks(); this.initFireflies(); this.initSpiders(); this.initSquirrels();
+    this.initPace(); this.initLand(); this.initMice(); this.initMammals(); this.initButterflies(); this.initDucks(); this.initFish(); warmNests(); this.initBirds(); this.initHawks(); this.initFireflies(); this.initMoths(); this.initSpiders(); this.initSquirrels();
   }
   of(k) { return this.list.filter(e => e.kind === k && !e.gone); }
   count(k) { let n = 0; for (const e of this.list) if (e.kind === k && !e.gone) n++; return n; }
@@ -93,9 +95,9 @@ export class Sim {
 
   step(dt) {
     this.t += dt; this.W.update(dt);
-    for (let gi = 0; gi < this.gnats.length; gi++) { const g = this.gnats[gi], i = gi * 3; if (this.env.season === 3) g.dead = Math.max(g.dead, 1); if (g.dead > 0) { g.dead -= dt; this.gp[i + 1] = -999; continue; } const k = g.k, t = this.t; g.pos.set(g.c.x + Math.sin(t * k[0] + k[3]) * .24 + Math.sin(t * .13 + g.c.x) * .5, g.c.y + Math.sin(t * k[1] * 1.3 + k[4]) * .13, g.c.z + Math.sin(t * k[2] + k[5]) * .24 + Math.cos(t * .11 + g.c.z) * .5); g.pos.toArray(this.gp, i); }
+    for (let gi = 0; gi < this.gnats.length; gi++) { const g = this.gnats[gi], i = gi * 3; if (this.env.season === 3) g.dead = Math.max(g.dead, 1); if (g.dead > 0) { g.dead -= dt; this.gp[i + 1] = -999; continue; } const k = g.k, t = this.t; g.pos.set(g.c.x + Math.sin(t * k[0] + k[3]) * .24 + Math.sin(t * .13 + g.c.x) * .5, g.c.y + Math.sin(t * k[1] * 1.3 + k[4]) * .13, g.c.z + Math.sin(t * k[2] + k[5]) * .24 + Math.cos(t * .11 + g.c.z) * .5); if (g.off) this.swerve(g, dt); g.pos.toArray(this.gp, i); }
     this.gnatMesh.geometry.attributes.position.needsUpdate = true;
-    this.stepCrickets(dt); this.stepSeeds(dt); this.stepClovers(dt); this.stepSquirrels(dt); this.stepPlants(dt); this.stepPlaces(); this.stepFlock(dt); this.stepFish(dt); this.stepFireflies(dt); this.stepPace(dt);
+    this.stepCrickets(dt); this.stepSeeds(dt); this.stepClovers(dt); this.stepSquirrels(dt); this.stepPlants(dt); this.stepPlaces(); this.stepFlock(dt); this.stepFish(dt); this.stepFireflies(dt); this.stepMoths(dt); this.stepPace(dt);
     for (const e of [...this.list]) if (!e.gone) { e.t += dt; e.cool -= dt * (!e.player && HUNTS.has(e.kind) ? T.hunt.often : 1); e.age += e.kind === 'eggs' || e.kind === 'clutch' ? dt / e.dur : dt; if (!e.player && !e.staged && !e.webbed) { if (e.nurse > 0) this.nursling(e, dt); else if (this.dozes(e)) this.doze(e, dt); else if (!this.rearing(e, dt)) this['ai_' + e.kind]?.(e, dt); if (e.kind === 'fox' || e.kind === 'rabbit' || e.kind === 'mouse' || (e.kind === 'squirrel' && !e.on && !(e.dig > 0))) this.unstick(e, dt); } else e.asleep = false; if (e.gone) continue; if (e.hopY > 0) e.pos.y -= e.hopY; this['up_' + e.kind]?.(e, dt); if (e.hopY > 0) this.stepJump(e, dt); this.inTube(e); if (!e.gone) { const far = this.eye && !e.player ? e.pos.distanceTo(this.eye) : 0; e.b.root.visible = far < bodyLength(e) * (this.eyeK || 500) && !(e.kind === 'bat' && e.state === 'hang' && far > 22) && !(e.nested && !e.player); if (e.b.root.visible) { this.pose(e, dt); if (this.sorted) this.mirror(e, far); } } }
     this.stepSpiders(dt);
     for (const h of this.husks) h.o.visible = !this.eye || h.o.position.distanceTo(this.eye) < 9;
@@ -145,7 +147,7 @@ export class Sim {
   }
   nearest(p, kind, range, f) { let b = null, bd = range; for (const e of this.list) if (e.kind === kind && !e.gone && (!f || f(e))) { const d = e.pos.distanceTo(p); if (d < bd) { bd = d; b = e; } } return b; }
   nearGnat(p, range) { let b = null, bd = range; for (const g of this.gnats) if (g.dead <= 0) { const d = g.pos.distanceTo(p); if (d < bd) { bd = d; b = g; } } return b; }
-  takeGnat(e, g) { g.dead = 16; e.energy = Math.min(1, e.energy + WORTH.gnat.energy); e.gn = (e.gn || 0) + 1; if (e.kind === 'frog') e.size = Math.min(1, e.size + .04); if (e.kind === 'dragonfly') e.meals++; this.on.gnat?.(e); }
+  takeGnat(e, g) { const w = g.moth ? WORTH.moth : WORTH.gnat; g.dead = g.moth ? rr(20, 40) : 16; e.energy = Math.min(1, e.energy + w.energy); e.gn = (e.gn || 0) + w.steps; if (e.kind === 'frog') e.size = Math.min(1, e.size + .04); if (e.kind === 'dragonfly') e.meals++; this.on.gnat?.(e); }
 
   // ----- eggs -----
   up_eggs(e) { if (e.age >= 1) { const n = e.force || Math.min(T.eggs.hatchlings, T.max.tadpole - this.count('tadpole')); let first = null; e.hatched = []; for (let i = 0; i < n; i++) { const q = this.add('tadpole', V.copy(e.pos).add(V2.set(rr(-.05, .05), rr(-.03, 0), rr(-.05, .05)))); first ||= q; e.hatched.push(q); } if (e.player) { first ||= this.add('tadpole', e.pos); first.player = true; this.on.stage?.(first, 'eggs'); } this.remove(e); } }
@@ -301,4 +303,4 @@ export class Sim {
   }
 }
 const smoothBob = t => Math.max(0, Math.sin(t * .6)) ** 4; // push-ups, as basking lizards do
-Object.assign(Sim.prototype, FamilyLife, SpiderLife, LandLife, MouseLife, BirdLife, HawkLife, FireflyLife, PaceLife, MammalLife, SquirrelLife, RavenLife, ButterflyLife, DuckLife, ClimbLife, FishLife, PlaceLife, MoveLife, FlockLife, SleepLife, PackLife);
+Object.assign(Sim.prototype, FamilyLife, MothLife, CrookLife, SpiderLife, LandLife, MouseLife, BirdLife, HawkLife, FireflyLife, PaceLife, MammalLife, SquirrelLife, RavenLife, ButterflyLife, DuckLife, ClimbLife, FishLife, PlaceLife, MoveLife, FlockLife, SleepLife, PackLife);

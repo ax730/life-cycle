@@ -84,19 +84,40 @@ export const FamilyLife = {
     if (e.kind === 'squirrel') return this.sqGo(e, f.home.drey.on); const s = this.homeSpot(e, f, eggs); if (e.kind === 'duck') return this.duckGo(e, s, .7) < .3;
     if (e.kind === 'bird') return this.flyTo(e, s, true);
     if (flier(e)) return this.hawkTo(e, s, dt);
-    return this.toward(e, s) < Math.max(.35, (f.home.r || 0) * .8);
+    return (e.kind === 'fox' ? this.denGo(e, s) : this.toward(e, s)) < Math.max(.35, (f.home.r || 0) * .8);
   },
   fedKids(e, kids) { for (const k of kids) k.grow = Math.min(GROWN[k.kind], k.grow + .03); },
 
   // the family's beds: a fox, rabbit or mouse with young sleeps at home
   familyBed(e) { const f = e.fam; if (!f || f.nest || (!this.kidsOf(f).length && !(e.nurse > 0))) return null; return { x: f.home.x, z: f.home.z, near: .35 }; },
 
+  // fox dens: gaps between the boulders, and the mouth of the hollow log. Nobody else lives in them
+  initDens() {
+    const at = k => (this.placeOf(k)?.shelter || []).filter(s => s.den); const all = [...at('pile'), ...at('log')]; for (const d of all) this.denMap(d); const open = l => l.filter(d => d.map.f[1] < 1e8 || d.map.f[d.map.f.length - 2] < 1e8); // some gaps are closed in by boulders: nobody can walk in, so nobody lives there
+    this.foxDens = [...open(at('pile')).slice(0, 2), ...open(at('log')).slice(0, 1)]; for (const d of all) if (this.foxDens.includes(d) || !open([d]).length) d.fox = true; // no other animal beds down in these
+  },
+  // the way in between the rocks: how far every spot around a den is from it, on foot (a square of 23 metres, in steps of 30 cm)
+  denMap(d) {
+    const n = 77, s = .3, h = (n - 1) / 2, f = new Float32Array(n * n).fill(1e9), free = new Uint8Array(n * n), p = new THREE.Vector3(); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = d.x + (i - h) * s, z = d.z + (j - h) * s, y = landH(x, z); p.set(x, y, z); this.W.block(p); free[i * n + j] = y > .02 && Math.hypot(p.x - x, p.z - z) < .03 && this.W.climb(x, z) - y < .2 ? 1 : 0; }
+    let q = [h * n + h]; f[q[0]] = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) free[(h + a) * n + h + b] = 1;
+    while (q.length) { const next = []; for (const c of q) { const i = (c / n) | 0, j = c % n; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const u = i + a, v = j + b; if ((!a && !b) || u < 0 || v < 0 || u >= n || v >= n) continue; const k = u * n + v, w = f[c] + (a && b ? 1.414 : 1); if (!free[k] || w >= f[k] - .001 || (a && b && !(free[i * n + v] && free[u * n + j]))) continue; f[k] = w; next.push(k); } } q = next; }
+    d.map = { n, s, h, f };
+  },
+  // a fox walks to its den round the rocks, not over them; returns how far it still is
+  denGo(e, b) {
+    const d = this.foxDens.find(q => Math.hypot(q.x - b.x, q.z - b.z) < .1); if (!d) return this.toward(e, b); const { n, s, h, f } = d.map, far = Math.hypot(d.x - e.pos.x, d.z - e.pos.z); let i = Math.round((e.pos.x - d.x) / s + h), j = Math.round((e.pos.z - d.z) / s + h); if (far < .7 || i < 1 || j < 1 || i > n - 2 || j > n - 2) return this.toward(e, b);
+    const low = r => { let m = 1e9, u = i, v = j; for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) { const x = i + a, z = j + c; if (x < 0 || z < 0 || x >= n || z >= n) continue; const k = f[x * n + z] + (r > 1 ? Math.hypot(a, c) * 2 : 0); if (k < m) { m = k; u = x; v = z; } } i = u; j = v; return m; };
+    if (f[i * n + j] > 1e8 && low(6) > 1e8) return this.toward(e, b); for (let k = 0; k < 2; k++) low(1); this.toward(e, { x: d.x + (i - h) * s, z: d.z + (j - h) * s }); return far;
+  },
+  // the nearest den no other fox is using
+  denFor(e) { let b = null, bd = 1e9; const used = this.of('fox').filter(f => f !== e && f.mom !== e && !(e.fam && f.fam === e.fam)).flatMap(f => [f.fam?.home, f.bed]).filter(Boolean); for (const d of this.foxDens) { if (used.some(u => Math.hypot(u.x - d.x, u.z - d.z) < 1)) continue; const k = Math.hypot(d.x - e.pos.x, d.z - e.pos.z); if (k < bd) { bd = k; b = d; } } return b; },
+
   // wild families: hawks and owls nest in spring and summer, foxes have kits at the den
   wildFamilies() {
     if (this.env.season > 1) return; this.layAt.fox ??= this.t + rr(60, 120); this.layAt.hawk ??= this.t + rr(40, 90); this.layAt.owl ??= this.t + rr(60, 120);
     const ready = k => this.of(k).find(e => !e.player && !e.staged && !e.leaving && !e.fam && e.grow >= 1);
     for (const k of ['hawk', 'owl']) if (this.t > this.layAt[k] && !this.list.some(q => q.kind === 'clutch' && !q.gone && q.of === k) && !this.of(k).some(e => e.nurse > 0)) { const e = ready(k); if (e && e.state === 'perch') { const c = this.layAerie(e); Object.assign(c, { brood: 1, dur: 110 }); this.layAt[k] = this.t + rr(220, 320); } }
-    if (this.t > this.layAt.fox && !this.of('fox').some(e => e.nurse > 0 || e.grow < 1)) { const e = ready('fox'); if (e) { const b = this.bedFor(e), home = { x: b.x, z: b.z, r: .5 }, kids = [0, 1].map(i => this.addFox({ at: new THREE.Vector3(b.x + Math.sin(i * 2.4) * .5, 0, b.z + Math.cos(i * 2.4) * .5), grow: .05, timer: 1 })); for (const q of kids) q.pos.y = landH(q.pos.x, q.pos.z); this.family(e, kids, home); this.layAt.fox = this.t + rr(260, 360); } }
+    if (this.t > this.layAt.fox && !this.of('fox').some(e => e.nurse > 0 || e.grow < 1)) { const e = ready('fox'); if (e) { const b = this.denFor(e) || this.bedFor(e), home = { x: b.x, z: b.z, r: .5 }, kids = [0, 1].map(i => this.addFox({ at: new THREE.Vector3(b.x + Math.sin(i * 2.4) * .5, 0, b.z + Math.cos(i * 2.4) * .5), grow: .05, timer: 1 })); for (const q of kids) q.pos.y = landH(q.pos.x, q.pos.z); this.family(e, kids, home); this.layAt.fox = this.t + rr(260, 360); } }
   },
 };
 const bodyR = m => m.kind === 'fox' ? .45 : m.kind === 'rabbit' ? .22 : .1;

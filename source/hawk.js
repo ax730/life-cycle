@@ -59,12 +59,12 @@ export function makeRaptor(kind) {
 export const HawkLife = {
   initHawks() {
     const c = { x: Math.cos(MID) * 14, z: Math.sin(MID) * 14 }; { const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0); for (const t of this.W.trees) for (const p of t.spots) { ray.set(new THREE.Vector3(p.x, p.y + .4, p.z), down); ray.far = .8; const h = ray.intersectObject(t.wood, false)[0]; if (h) p.y = h.point.y; } } /* on the bark itself, not near it */ this.treeSpots = this.W.trees.flatMap(t => t.spots); this.hawkSpots = this.W.trees.filter(t => t.spots.length > 1).flatMap(t => t.spots).filter(p => Math.hypot(p.x - c.x, p.z - c.z) < 42 && p.y > 4).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z)); this.hawkHome = c; const s = this.placeOf('seep')?.stand || []; this.hawkSpots.push(...s, ...s); // the dead tree at the seep: for sitting, not for nesting
-    for (const k of ['hawk', 'owl', 'raven']) for (let i = 0; i < T.start[k]; i++) this.addRaptor(k);
+    this.initCrooks(); for (const k of ['hawk', 'owl', 'raven']) for (let i = 0; i < T.start[k]; i++) this.addRaptor(k);
   },
   addHawk(o) { return this.addRaptor('hawk', o); }, addOwl(o) { return this.addRaptor('owl', o); },
   // a branch nobody else is sitting on
   roost(e) { const l = this.hawkSpots.filter(p => this.vacant(p, e)); return l[Math.floor(Math.random() * l.length)] || this.hawkSpots[0]; },
-  vacant(p, e) { return !this.list.some(h => h !== e && !h.gone && isBig(h) && ((h.state === 'perch' && Math.hypot(h.pos.x - p.x, h.pos.y - p.y, h.pos.z - p.z) < .9) || h.plan === p)); },
+  vacant(p, e) { return !(p.way && this.nested(p, e, .8)) && !this.list.some(h => h !== e && !h.gone && isBig(h) && ((h.state === 'perch' && Math.hypot(h.pos.x - p.x, h.pos.y - p.y, h.pos.z - p.z) < .9) || h.plan === p)); },
   // the player wants this branch: whoever sits there flies off
   makeRoom(p, me) { for (const h of this.list) if (h !== me && !h.gone && !h.player && isBig(h)) { if (h.plan === p) h.plan = null; if (h.state === 'perch' && Math.hypot(h.pos.x - p.x, h.pos.y - p.y, h.pos.z - p.z) < .9) { h.prey = null; h.plan = this.roost(h); this.hawkUp(h); } } },
   addRaptor(kind, o = {}) { const p = o.at || this.roost(); return this.add(kind, new THREE.Vector3(p.x, p.y, p.z), { grow: 1, state: 'perch', timer: rr(3, 20), cool: rr(15, 50), open: 0, ...o }); },
@@ -73,7 +73,7 @@ export const HawkLife = {
   nearTree(p, e) { let b = null, bd = 1e9; for (const s of this.treeSpots) { if (e && !this.vacant(s, e)) continue; const d = Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z); if (d < bd) { bd = d; b = s; } } return { at: b, d: bd }; },
   // the player starts in the air over the busy corner, with a clear view
   launch(e) { const c = this.hawkHome; if (e.state === 'perch') { const a = Math.atan2(c.x - e.pos.x, c.z - e.pos.z); e.pos.x += Math.sin(a) * 5; e.pos.z += Math.cos(a) * 5; e.yaw = a; } this.hawkUp(e); e.open = 1; e.munch = 0; e.hub = { x: c.x, z: c.z, r: 8, h: e.kind === 'owl' ? 6 : 9 }; },
-  layAerie(e) { e.fed = 0; const s = this.nearTree(e.pos).at, c = this.add('clutch', new THREE.Vector3(s.x, s.y + .03, s.z), { of: e.kind, coat: e.kind, mom: e, mine: !!e.player, dur: 45, yaw: rr(0, 6) }); this.brood(e, c); return c; },
+  layAerie(e) { e.fed = 0; const s = this.nearCrook(e.pos, e).at || this.nearCrook(e.pos, e, true).at || this.nearTree(e.pos).at, c = this.add('clutch', new THREE.Vector3(s.cx ?? s.x, s.mid ?? s.y + .03, s.cz ?? s.z), { crook: s, of: e.kind, coat: e.kind, mom: e, mine: !!e.player, dur: 45, yaw: rr(0, 6) }); this.brood(e, c); return c; },
   hawkUp(e) { if (e.state === 'fly') return; e.state = 'fly'; e.jump = e.hopAt = null; e.munch = 0; e.vel.set(Math.sin(e.yaw) * 2, 2.2, Math.cos(e.yaw) * 2); if (e.kind !== 'owl') this.on.flutter?.(e); } /* an owl flies without a sound */,
   // fly to a branch and settle; true once there
   hawkTo(e, p, dt) {

@@ -1,7 +1,7 @@
 // Yellow garden spiders (Argiope aurantia) in their orb webs.
 // Where they would really be: in sun, 30 cm to 1.5 m up, strung between stiff stems where insects fly. Cat-tails at the seep,
 // thistles in the wildflower patch, reeds at the pond's edge, and two broken branches on the fallen giant.
-// A web catches gnats, fireflies and butterflies; a dragonfly often tears free. Songbirds pick the spider off its web.
+// A web catches gnats, moths, fireflies and butterflies; a dragonfly often tears free. Songbirds pick the spider off its web.
 // Webs appear in spring with small spiders, are biggest in late summer, and are gone by late autumn.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -47,7 +47,7 @@ function webParts() {
   return WEB = { geo: new THREE.CircleGeometry(1, 8), mat: new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .35, transparent: true, alphaTest: .05, side: THREE.DoubleSide, depthWrite: false, roughness: .3 }) };
 }
 
-const V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), FOOD = { gnat: 1, firefly: 1, butterfly: 3, dragonfly: 3 };
+const V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), FOOD = { gnat: 1, moth: 2, firefly: 1, butterfly: 3, dragonfly: 3 };
 export const SpiderLife = {
   initSpiders() {
     const W = this.W, sites = [], used = [], far = p => used.every(u => Math.hypot(u.x - p.x, u.z - p.z) > 2.5), stem = (s, h) => new THREE.Vector3(s.x, s.base + h, s.z);
@@ -124,7 +124,7 @@ export const SpiderLife = {
     }
     if (this.dragline) this.dragline.visible = false;
     // insects keep flying into your web now and then
-    if (!w.prey && (s.luck = (s.luck ?? 10) - dt) < 0) { s.luck = rr(12, 24); const a = rr(0, 6.283), r = w.r * rr(.25, .8); w.prey = { small: true, kind: this.env.dark ? 'firefly' : 'gnat', at: w.c.clone().addScaledVector(w.right, Math.cos(a) * r).addScaledVector(UP, Math.sin(a) * r), t: 0 }; }
+    if (!w.prey && (s.luck = (s.luck ?? 10) - dt) < 0) { s.luck = rr(12, 24); const a = rr(0, 6.283), r = w.r * rr(.25, .8); w.prey = { small: true, kind: !this.env.dark ? 'gnat' : Math.random() < .5 ? 'moth' : 'firefly', at: w.c.clone().addScaledVector(w.right, Math.cos(a) * r).addScaledVector(UP, Math.sin(a) * r), t: 0 }; }
   },
   // your egg sac: a small papery ball at the edge of the web, where it stays through the winter
   spiderSac(me) {
@@ -137,6 +137,7 @@ export const SpiderLife = {
     if (!w.prey && s.state === 'hub') {
       for (const g of this.gnats) { if (g.dead > 0 || Math.abs(g.pos.x - w.c.x) + Math.abs(g.pos.z - w.c.z) > 1.5) { seen.delete(g); continue; } const at = hit(g.pos, g); if (at) { g.dead = rr(20, 40); w.prey = { small: true, kind: 'gnat', at, t: 0 }; break; } }
       if (!w.prey && this.fireflies && this.env.dark) for (const f of this.fireflies) { if (f.dead > 0 || Math.abs(f.pos.x - w.c.x) + Math.abs(f.pos.z - w.c.z) > 1.5) { seen.delete(f); continue; } const at = hit(f.pos, f); if (at) { f.dead = rr(30, 60); w.prey = { small: true, kind: 'firefly', at, t: 0 }; break; } }
+      if (!w.prey && this.mothTime()) for (const f of this.moths) { if (f.dead > 0 || !(f.out > .3) || Math.abs(f.pos.x - w.c.x) + Math.abs(f.pos.z - w.c.z) > 1.5) { seen.delete(f); continue; } const at = hit(f.pos, f); if (at) { f.dead = rr(30, 60); w.prey = { small: true, kind: 'moth', at, t: 0 }; break; } }
       if (!w.prey) for (const e of this.list) { if (e.kind !== 'butterfly' && e.kind !== 'dragonfly') continue; if (e.gone || e.staged || e.state === 'perch' || e.webbed || e.pos.distanceTo(w.c) > R + 1) { seen.delete(e); continue; } const at = hit(e.pos, e); if (!at) continue;
         e.webbed = w; w.prey = { e, at, t: 0, free: e.player ? 2.2 : e.kind === 'dragonfly' ? (Math.random() < .55 ? rr(.6, 1.6) : 0) : (Math.random() < .15 ? rr(.8, 2) : 0) }; this.on.webbed?.(e); break; }
     }

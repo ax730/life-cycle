@@ -18,15 +18,17 @@ export const SleepLife = {
   },
   // Nobody sleeps in the open: each has a bed under a bush, in a crack or hollow, among the reeds, or under a lily pad.
   bedFor(e) {
-    const W = this.W, dist = q => Math.hypot(q.x - e.pos.x, q.z - e.pos.z), low = (l, f) => { let b = null, bd = 1e9; for (const q of l) { const d = f(q); if (d < bd) { bd = d; b = q; } } return b; }, at = (q, k) => ({ x: q.x, z: q.z, near: q.r * k });
+    const W = this.W, dist = q => Math.hypot(q.x - e.pos.x, q.z - e.pos.z), low = (l, f) => { let b = null, bd = 1e9; for (const q of l) { const d = f(q); if (d < bd) { bd = d; b = q; } } return b; }, at = (q, k) => ({ x: q.x, z: q.z, near: q.r * k }), snug = () => { const b = low(W.solids.filter(s => s.bush && !s.fox), s => dist(s) - s.r); return { bush: b, d: dist(b) - b.r }; }; // any cover but a fox's den
     const fam = this.familyBed(e); if (fam) return fam;
     switch (e.kind) {
-      case 'fox': { // under the biggest bushes away from the pond, each fox at a place of its own
-        const used = this.of('fox').filter(f => f !== e).map(f => f.bed), l = W.solids.filter(q => q.bush && !q.den && q.r > .3 && shoreDist(q.x, q.z) > 9 && !used.some(u => u && Math.hypot(u.x - q.x, u.z - q.z) < 9)); const q = low(l, q => dist(q) * .5 - q.r * 30) || this.cover(e.pos).bush; return at(q, .35); }
+      case 'fox': { // in a den among the rocks or in the hollow log; if they are all taken, under a big bush away from the pond
+        const den = this.denFor(e); if (den) return { x: den.x, z: den.z, near: .3 };
+        const used = this.of('fox').filter(f => f !== e).map(f => f.bed), l = W.solids.filter(q => q.bush && !q.den && q.r > .3 && shoreDist(q.x, q.z) > 9 && !used.some(u => u && Math.hypot(u.x - q.x, u.z - q.z) < 9)); const rocks = this.places.filter(p => p.kind === 'pile' || p.kind === 'log'), over = q => rocks.some(p => { if (Math.hypot(q.x - p.x, q.z - p.z) < p.r + 1.5) return true; const x = q.x - e.pos.x, z = q.z - e.pos.z, u = Math.max(0, Math.min(1, ((p.x - e.pos.x) * x + (p.z - e.pos.z) * z) / (x * x + z * z + .01))); return u > .02 && Math.hypot(e.pos.x + x * u - p.x, e.pos.z + z * u - p.z) < p.r; }); // not a bush it would have to climb over the rocks or the log for
+        const q = low(l, q => dist(q) * .5 - q.r * 30 + (over(q) ? 60 : 0)) || this.cover(e.pos).bush; return at(q, .35); }
       case 'mouse': case 'rabbit': return at(e.home, .4);
       case 'lizard': { // in a crack at the foot of its own rock, if no bush is close
-        const c = this.cover(e.pos), k = low(W.rocks.filter(q => q.r > .25), q => dist(q) - q.r); if (c.d < 1.5 || !k) return at(c.bush, .5); const a0 = Math.atan2(e.pos.x - k.x, e.pos.z - k.z); for (let i = 0; i < 14; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .45, sx = Math.sin(a), sz = Math.cos(a); for (let d = k.r * .55; d < k.r + .7; d += .05) { const x = k.x + sx * d, z = k.z + sz * d; if (W.climb(x, z) - landH(x, z) < .035) { if (landH(x, z) > .02) return { x, z, near: .1, rock: k }; break; } } } return at(c.bush, .5); }
-      case 'snake': return at(this.cover(e.pos).bush, .5);
+        const c = snug(), k = low(W.rocks.filter(q => q.r > .25), q => dist(q) - q.r); if (c.d < 1.5 || !k) return at(c.bush, .5); const a0 = Math.atan2(e.pos.x - k.x, e.pos.z - k.z); for (let i = 0; i < 14; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .45, sx = Math.sin(a), sz = Math.cos(a); for (let d = k.r * .55; d < k.r + .7; d += .05) { const x = k.x + sx * d, z = k.z + sz * d; if (W.climb(x, z) - landH(x, z) < .035) { if (landH(x, z) > .02) return { x, z, near: .1, rock: k }; break; } } } return at(c.bush, .5); }
+      case 'snake': return at(snug().bush, .5);
       case 'frog': { this.frogBeds ||= W.perches.filter(p => W.reeds.filter(r => Math.hypot(r.x - p.x, r.z - p.z) < .45).length > 2 || W.solids.some(q => q.bush && Math.hypot(q.x - p.x, q.z - p.z) < q.r + .1)).map(p => ({ x: p.x, z: p.z, near: .14 })); return low(this.frogBeds, dist) || at(this.cover(e.pos).bush, .8); }
       case 'bass': { const q = low(W.lilies, l => landH(l.x, l.z) < -.3 ? dist(l) - l.r * 4 : 1e9); return q && { x: q.x, z: q.z, y: Math.max(landH(q.x, q.z) + .08, -.3), near: .08 }; }
       case 'tadpole': { const q = low(W.algae, a => a.y < -.06 ? dist(a) : 1e9); return q && { x: q.x, z: q.z, y: q.y + .02, near: .05 }; }
@@ -35,11 +37,11 @@ export const SleepLife = {
   },
   doze(e, dt) {
     e.move.set(0, 0, 0); e.timer -= dt; e.dash = e.stalk = e.burst = false; const b = e.bed ||= this.bedFor(e); if (!b) { e.rest = 1; return; }
-    const wet = b.y !== undefined, dx = b.x - e.pos.x, dz = b.z - e.pos.z, dy = wet ? b.y - e.pos.y : 0, d = Math.hypot(dx, dy, dz); if (d <= b.near) { e.rest = 1; return; } if (e.rest && d < b.near * 2 + .05) return; e.rest = 0;
+    const wet = b.y !== undefined, dx = b.x - e.pos.x, dz = b.z - e.pos.z, dy = wet ? b.y - e.pos.y : 0, d = Math.hypot(dx, dy, dz); if (d <= b.near) { e.rest = 1; return; } if (e.rest && d < b.near * (e.kind === 'fox' ? 1.5 : 2) + .05) return; e.rest = 0;
     const y = wet ? b.y : landH(b.x, b.z); if (d > .6 && !this.inView?.(e.pos) && !this.inView?.(V.set(b.x, y, b.z))) { e.pos.set(b.x, y, b.z); if (e.kind === 'snake') this.layTrail(e); return; } // nobody is looking: it is already in bed
     if (e.kind === 'frog') { e.goal = { x: b.x, z: b.z, r: b.near - .03 }; e.timer = 9; e.cool = 2; this.ai_frog(e, dt); return; }
     if (wet) { e.move.set(dx, dy, dz).multiplyScalar(Math.min(1, d / .3) * .6 / d); return; }
-    this.toward(e, b); e.move.multiplyScalar(.85); if (d < (e.bedD ?? 1e9) - .15) { e.bedD = d; e.bedT = 0; } else if ((e.bedT = (e.bedT || 0) + dt) > 5) { const c = this.cover(e.pos).bush; e.bed = { x: c.x, z: c.z, near: Math.max(.2, c.r * .5) }; e.bedD = undefined; e.bedT = 0; } // something in the way: the nearest bush will do
+    e.kind === 'fox' ? this.denGo(e, b) : this.toward(e, b); e.move.multiplyScalar(.85); if (d < (e.bedD ?? 1e9) - .15) { e.bedD = d; e.bedT = 0; } else if ((e.bedT = (e.bedT || 0) + dt) > (e.kind === 'fox' ? 14 : 5)) { const c = this.cover(e.pos).bush; e.bed = e.kind === 'fox' ? { x: e.pos.x, z: e.pos.z, near: .3 } : { x: c.x, z: c.z, near: Math.max(.2, c.r * .5) }; e.bedD = undefined; e.bedT = 0; } // something in the way: the nearest bush will do
   },
   // a sleeper may lie inside a bush, and step out of it again in its own time
   thick(e) { if (e.asleep) e.bedded = true; else if (e.bedded && this.cover(e.pos).d > .12) e.bedded = false; return (e.asleep || e.bedded) && !e.bed?.rock ? 'mouse' : undefined; },

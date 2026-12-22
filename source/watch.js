@@ -216,10 +216,10 @@ export class Director {
     const sim = this.sim, fox = Math.random() < .4 && !this.sim.env.dark;
     if (fox) {
       let mom = sim.of('fox').find(e => !e.player && e.fam && sim.kidsOf(e.fam).length);
-      if (!mom) { mom = this.any('fox', e => e.grow >= 1 && !e.fam, () => sim.addFox()); const b = sim.bedFor(mom), home = { x: b.x, z: b.z, r: .5 }; sim.family(mom, [0, 1, 2].map(i => { const k = sim.addFox({ at: V(b.x + Math.sin(i * 2.1) * .6, 0, b.z + Math.cos(i * 2.1) * .6), grow: .06, timer: rr(0, 2) }); k.pos.y = landH(k.pos.x, k.pos.z); return k; }), home); }
+      if (!mom) { mom = this.any('fox', e => e.grow >= 1 && !e.fam, () => sim.addFox()); const b = sim.denFor(mom) || sim.bedFor(mom), home = { x: b.x, z: b.z, r: .5 }; sim.family(mom, [0, 1, 2].map(i => { const k = sim.addFox({ at: V(b.x + Math.sin(i * 2.1) * .6, 0, b.z + Math.cos(i * 2.1) * .6), grow: .06, timer: rr(0, 2) }); k.pos.y = landH(k.pos.x, k.pos.z); return k; }), home); }
       const h = mom.fam.home; mom.prey = null; mom.pos.set(h.x + .3, landH(h.x + .3, h.z), h.z); mom.rear = 'tend'; mom.rearT = 0; mom.rearFor = 30; mom.asleep = false; for (const k of sim.kidsOf(mom.fam)) { k.nurse = Math.max(k.nurse, 40); if (k.pos.distanceTo(mom.pos) > 2) k.pos.set(h.x + rr(-.6, .6), 0, h.z + rr(-.6, .6)).setY(landH(k.pos.x, k.pos.z)); }
       s.p = V(h.x, landH(h.x, h.z) + .25, h.z); s.v = this.view(s.p, inward(s.p) + Math.PI, 2.6, .8, 2.4); s.d = 2.6; s.up = .8; s.e = mom; this.lead(mom, sim.kidsOf(mom.fam)[0]);
-      this.say('A red fox den. The kits tumble and play near the entrance while their mother rests beside them. She brings food home for them until they can hunt.'); return this.family(s, 0, 0);
+      this.say('A red fox den, ' + (Math.hypot(h.x - (sim.placeOf('log')?.x ?? 99), h.z - (sim.placeOf('log')?.z ?? 99)) < 8 ? 'in the hollow log' : 'in a gap between the rocks') + '. The kits tumble and play near the entrance while their mother rests beside them. She brings food home for them until they can hunt.'); return this.family(s, 0, 0);
     }
     let n = sim.list.find(q => q.kind === 'clutch' && q.of === 'bird' && q.hatched && sim.kidsOf(q.fam).length && q.mom && !q.mom.gone);
     if (!n) {
@@ -238,7 +238,7 @@ export class Director {
   spider_in(s) {
     const l = this.sim.webs, w = l[Math.floor(Math.random() * l.length)], sp = w.spider; if (sp.dead > 0) { sp.dead = 0; sp.state = 'hub'; sp.pos.copy(w.c); }
     s.w = w; s.side = Math.random() < .5 ? 1 : -1; s.k = (Math.random() < .5 ? 1 : -1) * .1;
-    this.say(w.c.y > landH(w.c.x, w.c.z) + 1.2 ? 'A yellow garden spider has strung its web between two branches of the fallen tree. It waits head-down in the middle, day and night.' : 'A yellow garden spider waits head-down in the middle of its web. The white zigzag may warn birds not to fly through and wreck it. Gnats, fireflies and butterflies get stuck; dragonflies often tear free.');
+    this.say(w.c.y > landH(w.c.x, w.c.z) + 1.2 ? 'A yellow garden spider has strung its web between two branches of the fallen tree. It waits head-down in the middle, day and night.' : 'A yellow garden spider waits head-down in the middle of its web. The white zigzag may warn birds not to fly through and wreck it. Gnats, moths, fireflies and butterflies get stuck; dragonflies often tear free.');
     return this.spider(s, 0, 0);
   }
   spider(s, dt, t) { const w = s.w, at = w.spider.pos, p = at.clone().addScaledVector(w.n, s.side * (.5 - t * .012)).addScaledVector(w.right, s.k + t * .004); p.y += .05; this.shot(p, at.clone(), false, 3); return t > 13; }
@@ -386,7 +386,7 @@ export class Director {
   }
   // the fallen giant: a mouse runs for the hollow end
   giant_in(s) {
-    const P = this.sim.placeOf('log'); s.d = P.shelter[0]; s.o = Math.atan2(s.d.x - P.x, s.d.z - P.z); s.p = V(s.d.x, landH(s.d.x, s.d.z) + .42, s.d.z); s.e = this.take(this.any('mouse', m => m.grow > .7, () => this.sim.addMouse())); let a = s.o + .5; for (let i = 0; i < 12; i++) { const b = s.o + (i % 2 ? 1 : -1) * (.75 + i * .06), q = around(V(s.d.x, 0, s.d.z), b, 1.7, 0); if (this.W.solids.every(o => Math.hypot(o.x - q.x, o.z - q.z) > o.r + .25)) { a = b; break; } } const q = around(V(s.d.x, 0, s.d.z), a, 1.7, 0); s.e.pos.set(q.x, landH(q.x, q.z), q.z); s.e.vel.set(0, 0, 0); s.e.munch = 2.5; s.e.fear = 0; s.e.yaw = a; s.e.home = s.d;
+    const P = this.sim.placeOf('log'); s.d = P.shelter.find(q => q.den && !q.fox) || P.shelter[0]; s.o = Math.atan2(s.d.x - P.x, s.d.z - P.z); s.p = V(s.d.x, landH(s.d.x, s.d.z) + .42, s.d.z); s.e = this.take(this.any('mouse', m => m.grow > .7, () => this.sim.addMouse())); let a = s.o + .5; for (let i = 0; i < 12; i++) { const b = s.o + (i % 2 ? 1 : -1) * (.75 + i * .06), q = around(V(s.d.x, 0, s.d.z), b, 1.7, 0); if (this.W.solids.every(o => Math.hypot(o.x - q.x, o.z - q.z) > o.r + .25)) { a = b; break; } } const q = around(V(s.d.x, 0, s.d.z), a, 1.7, 0); s.e.pos.set(q.x, landH(q.x, q.z), q.z); s.e.vel.set(0, 0, 0); s.e.munch = 2.5; s.e.fear = 0; s.e.yaw = a; s.e.home = s.d;
     s.v = this.side(s.p, 3.1, .35, s.o - Math.sign(a - s.o) * .35, .8); s.look = s.p.clone().lerp(s.e.pos, .5); this.size = 6; this.lead(s.e); this.say('An old tree came down here in a storm. Its hollow trunk is one of the safest homes in the meadow.'); this.giant(s, 0, 0);
   }
   giant(s, dt, t) { const e = s.e; e.move.set(0, 0, 0); this.when(0, t > 4.2, () => this.say('A rustle in the grass is enough. The mouse is gone.')); if (this.phase) { e.munch = 0; e.dash = true; if (this.sim.toward(e, s.d) < .1) e.move.set(0, 0, 0); } s.look.lerp(A.copy(e.pos).lerp(s.p, .62), .05); this.shot(around(s.p, s.v + t * .01, 3.1 - t * .05, .35), s.look.clone(), false, 3); return t > 12; }

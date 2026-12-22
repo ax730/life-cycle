@@ -1,6 +1,6 @@
 // Mallard ducks with their ducklings, and little brown bats.
 // Ducks feed in the shallows and on the bank; ducklings follow their mother and dive when a hawk comes. They fly south for winter.
-// Bats hang in the trees by day and hunt gnats and fireflies over the pond at night. They sleep through winter.
+// Bats hang in the trees by day and hunt gnats and moths over the pond and the meadow at night. They sleep through winter.
 import * as THREE from 'three';
 import { patch, paint, fbm, C, clamp, lerp, smooth, rr, landH, shoreR, shoreDist, COVES, EDGE } from './world.js';
 import { loft, limb, ball, join, mesh } from './animals.js';
@@ -93,6 +93,7 @@ export const DuckLife = {
   up_duck(e, dt) {
     const D = T.duck, p = e.pos, kid = e.grow < 1, size = .5 + .5 * e.grow; e.munch = Math.max(0, (e.munch || 0) - dt); if (e.dive > 0) e.dive -= dt; e.energy -= e.player ? dt * T.energyDrain * .65 : 0; const L = landH(p.x, p.z);
     if (e.state === 'fly') {
+      if (e.player && e.move.lengthSq() < .01) { e.hub ||= { x: p.x + Math.cos(e.yaw) * 9, z: p.z - Math.sin(e.yaw) * 9, h: Math.max(p.y, Math.max(0, L) + 2.5) }; this.circle(e, e.hub, 9, e.hub.h, .55); } else e.hub = null; // left alone, it flies on in a wide curve
       e.vel.lerp(V.copy(e.move).clampLength(0, 1).multiplyScalar(e.dash ? D.dash : D.fly), damp(2.4, dt)); p.addScaledVector(e.vel, dt); this.W.block(p); const g = Math.max(0, landH(p.x, p.z)); if (p.y < g) { p.y = g; e.vel.y = Math.max(0, e.vel.y); } if (p.y > 25) p.y = 25; const r = Math.hypot(p.x, p.z); if (r > EDGE) { p.x *= EDGE / r; p.z *= EDGE / r; } if (e.player && p.y < g + .06 && e.move.y <= .02) this.duckDown(e);
       const s = Math.hypot(e.vel.x, e.vel.z), y0 = e.yaw; if (s > .4) e.yaw = turn(e.yaw, Math.atan2(e.vel.x, e.vel.z), damp(5, dt)); e.bank = lerp(e.bank || 0, clamp(Math.sin(y0 - e.yaw) / Math.max(dt, .004) * .35, -.6, .6), damp(4, dt)); e.lean = lerp(e.lean || 0, clamp(-e.vel.y * .08, -.5, .5), damp(5, dt)); e.open = lerp(e.open || 0, 1, damp(10, dt)); e.beat = (e.beat || 0) + dt * 34; e.amp = 0;
     } else {
@@ -104,12 +105,12 @@ export const DuckLife = {
   // ----- bats -----
   addBat(o = {}) { const h = o.hang || this.hangs[Math.floor(Math.random() * this.hangs.length)]; return this.add('bat', o.at || new THREE.Vector3(h.x, h.y, h.z), { grow: 1, state: 'hang', home: h, timer: rr(0, 8), ...o }); },
   batOut(e) { if (e.state === 'hang') { e.pos.y -= .5; const c = { x: Math.cos(MID) * 11, z: Math.sin(MID) * 11 }; e.yaw = Math.atan2(c.x - e.pos.x, c.z - e.pos.z); e.vel.set(Math.sin(e.yaw) * 3, -1, Math.cos(e.yaw) * 3); e.pos.x += Math.sin(e.yaw) * 2.4; e.pos.z += Math.cos(e.yaw) * 2.4; } e.state = 'fly'; },
-  batEat(e, g) { g.dead = 16; this.gain(e, 'gnat'); this.on.gnat?.(e); },
+  batEat(e, g) { g.dead = g.moth ? rr(20, 40) : 16; this.gain(e, g.moth ? 'moth' : 'gnat'); this.on.gnat?.(e); },
   // flies to a branch and hangs below it; true once there
   batTo(e, h, dt) { if (e.state === 'hang' && e.home === h) return true; e.state = 'fly'; V.set(h.x - e.pos.x, h.y - .05 - e.pos.y, h.z - e.pos.z); const d = V.length(); e.move.copy(V).multiplyScalar(Math.min(1, d / 2.5 + .16) / Math.max(d, .01)); if (d < .22 + e.vel.length() * dt) { e.pos.set(h.x, h.y, h.z); e.vel.set(0, 0, 0); e.move.set(0, 0, 0); e.state = 'hang'; e.home = h; return true; } return false; },
   ai_bat(e, dt) {
     const n = this.env; e.move.set(0, 0, 0); e.timer -= dt; e.dash = false; if (e.leaving && this.eye && e.pos.distanceTo(this.eye) > 18) return this.remove(e); if (!n.dark || n.raining || n.season === 3) { if (e.state !== 'hang') { e.roost ||= this.hangs[Math.floor(Math.random() * this.hangs.length)]; if (this.batTo(e, e.roost, dt)) e.roost = null; } else e.timer = rr(0, 9); return; } if (e.state === 'hang') { if (e.timer > 0) return; e.state = 'fly'; e.pos.y -= .2; e.vel.y = -1.5; } e.roost = null;
-    if (e.bug && (e.bug.dead > 0 || (e.chase += dt) > 5)) e.bug = null; if (!e.bug && e.timer < 0) { e.bug = this.nearBug(e.pos, 16); e.chase = 0; if (!e.bug) e.timer = 1; } if (e.bug) { V.copy(e.bug.pos).sub(e.pos); const d = V.length(); e.move.copy(V).divideScalar(Math.max(d, .01)); e.dash = d > 3; if (d < .22 + e.vel.length() * dt) { this.batEat(e, e.bug); e.bug = null; e.timer = rr(.6, 2.6); e.goal = null; } return; }
+    if (e.bug && (e.bug.dead > 0 || (e.chase += dt) > 5)) e.bug = null; if (!e.bug && e.timer < 0) { e.bug = this.nearBatFood(e.pos, 16); e.chase = 0; if (!e.bug) e.timer = 1; } if (e.bug) { V.copy(e.bug.pos).sub(e.pos); const d = V.length(); e.move.copy(V).divideScalar(Math.max(d, .01)); e.dash = d > 3; if (this.batTry(e, e.bug, .2 + e.vel.length() * dt) === 'ate') { e.bug = null; e.timer = rr(.6, 2.6); e.goal = null; } return; }
     if (!e.goal || Math.hypot(e.goal.x - e.pos.x, e.goal.z - e.pos.z) < 1) { const a = MID + rr(-.8, .8), r = shoreR(a) + rr(-5, 3); e.goal = { x: Math.cos(a) * r, y: rr(1, 4.5), z: Math.sin(a) * r }; const q = this.liked('bat'); if (q) { const p = this.spotIn(q); e.goal = { x: p.x, y: p.y + rr(1, 3), z: p.z }; } } V.set(e.goal.x - e.pos.x, e.goal.y - e.pos.y, e.goal.z - e.pos.z).normalize(); e.move.copy(V);
   },
   up_bat(e, dt) {

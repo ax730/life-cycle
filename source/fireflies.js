@@ -1,4 +1,4 @@
-// Fireflies: small lights over the meadow on dry nights, from late spring through summer. Frogs can catch them.
+// Fireflies: small lights over the meadow on dry nights, from late spring through summer. Frogs can catch them; a bat spits them out.
 import * as THREE from 'three';
 import { canvas, rr, lerp, landH } from './world.js';
 
@@ -16,11 +16,11 @@ export const FireflyLife = {
     const on = this.fireflyTime(); this.glowing = lerp(this.glowing, on ? 1 : 0, 1 - Math.exp(-dt * .9)); if (!on && this.glowing < .02) { this.fireflyMesh.visible = false; for (const f of this.fireflies) f.dead = Math.max(f.dead, .5); return; } this.fireflyMesh.visible = true;
     this.fireflies.forEach((f, i) => {
       if (f.dead > 0) f.dead -= dt; const k = f.k, t = this.t; f.beat = (f.beat + dt) % PERIOD; const u = f.beat / 1.1, lit = u < 1 ? Math.sin(Math.pow(u, .6) * Math.PI) : 0; f.glow = f.dead > 0 ? 0 : lit;
-      f.pos.set(f.c.x + Math.sin(t * k[0] + k[3]) * .7, f.c.y + Math.sin(t * k[1] + k[4]) * .1 + (u < 1 ? .1 * (u * u - u) : 0), f.c.z + Math.cos(t * k[2] + k[5]) * .7); // each flash dips and climbs, like a J
+      f.pos.set(f.c.x + Math.sin(t * k[0] + k[3]) * .7, f.c.y + Math.sin(t * k[1] + k[4]) * .1 + (u < 1 ? .1 * (u * u - u) : 0), f.c.z + Math.cos(t * k[2] + k[5]) * .7); if (f.off) this.swerve(f, dt); // each flash dips and climbs, like a J
       const b = (.03 + 2.3 * f.glow) * (f.dead > 0 ? 0 : 1) * this.glowing; f.pos.toArray(this.fp, i * 3); this.fc[i * 3] = .66 * b; this.fc[i * 3 + 1] = b; this.fc[i * 3 + 2] = .04 * b;
     });
     this.fireflyMesh.geometry.attributes.position.needsUpdate = this.fireflyMesh.geometry.attributes.color.needsUpdate = true;
   },
-  // what a frog can catch: a gnat, or a firefly on a summer night
-  nearBug(p, range) { let b = this.nearGnat(p, range), bd = b ? b.pos.distanceTo(p) : range; for (const f of this.fireflies) if (f.dead <= 0) { const d = f.pos.distanceTo(p); if (d < bd) { bd = d; b = f; } } return b; },
+  // what a frog can catch: a gnat or a moth, or a firefly on a summer night
+  nearBug(p, range) { let b = this.nearBatFood(p, range), bd = b ? b.pos.distanceTo(p) : range; for (const f of this.fireflies) if (f.dead <= 0) { const d = f.pos.distanceTo(p); if (d < bd) { bd = d; b = f; } } return b; },
 };

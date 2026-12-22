@@ -23,9 +23,9 @@
 |---|---|
 | V | Back to the film |
 | F | Leave your animal and fly |
-| W A S D or arrows | Move. Spider: up, down and across its web. Squirrel in a tree: up, down and round the trunk, or along the branch; run against a trunk to climb it. On foot, A and D turn you as you go. A songbird hops: on the ground, or from perch to perch |
+| W A S D or arrows | Move. Spider: up, down and across its web. Squirrel in a tree: up, down and round the trunk, or along the branch; run straight at a trunk to climb it, or past it to go round. On foot, A and D turn you as you go. A songbird hops: on the ground, or from perch to perch |
 | Shift | Faster (hawk, owl, raven: dive; raven on the ground: hop) |
-| Space | Up (squirrel: leap to the next branch or to the ground; spider: drop down on a thread to escape, press again to climb back; frog: leap, hold for a bigger one; songbird, raven: take off; duck: fly when grown; fox: pounce; lizard, mouse, rabbit, or a fox with no prey near: jump) |
+| Space | Up. Birds climb forward, the way they face (squirrel: leap to the next branch or to the ground; spider: drop down on a thread to escape, press again to climb back; frog: leap, hold for a bigger one; songbird, raven: take off; duck: fly when grown; fox: pounce; lizard, mouse, rabbit, or a fox with no prey near: jump) |
 | C | Down (squirrel: climb down the tree; duck: dive; fish: swim deeper). Birds: land on the nearest perch or on the ground. On foot: creep, so prey notices you less; the fox crouches. A snake near prey stalks by itself; Shift rushes |
 | E | Lay eggs, have young, make an egg sac (spider), climb a reed, or live on as the animal that ate you |
 | T | Hide or show the coloured dots |
@@ -63,7 +63,7 @@ Works any time, from the film or from any other animal. The Animals page of the 
 
 | Action | What it does |
 |---|---|
-| Click a dot | Go there, eat or hunt (eggs in a nest: snake, fox, raven; berries: fox, mouse, songbird, raven) |
+| Click a dot | Go there, eat or hunt (a well-fed fox: the white dot leads to a den in the rocks or the hollow log; eggs in a nest: snake, fox, raven; berries: fox, mouse, songbird, raven) |
 | Click the ground | Animals on foot and birds: go there |
 | Click a bush, stump, rock, log or bare branch | Songbird, raven, hawk, owl: perch there. If it is close, one hop |
 | Click a tree | Hawk, owl or raven: land in it, also the dead tree at the seep; bat: hang in it; rat snake: climb it (then W up, S down); squirrel: climb to that branch |

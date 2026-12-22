@@ -29,7 +29,7 @@ function bushRoute(b, from) {
 export const ClimbLife = {
   treeRoute, bushRoute,
   // where a nest is when it is up in something: the branch or the bush
-  nestUp(q) { return q.of === 'raven' ? this.nearTree(q.pos).at : q.of === 'bird' ? this.nestBush(q.pos).bush : null; },
+  nestUp(q) { return q.of === 'raven' ? q.crook ||= this.nearCrook(q.pos, null, true).at : q.of === 'bird' ? this.nestBush(q.pos).bush : null; },
   // the snake goes to the foot of a tree or bush and up; true once it is at the top
   climbTo(e, to, dt) {
     if (e.up) { const u = e.up; u.way = u.to === to ? 1 : -1; if (u.to === to && to.way && u.s > u.r.len - 1.5) this.makeRoom(to, e); return u.to === to && u.s > u.r.len - .03; }
