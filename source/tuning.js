@@ -24,7 +24,7 @@ export const T = {
     aiLunge: 1.0, aiWindup: 0.35, aiCooldown: 5, aiError: 0.03, mealsToBreed: 2, babyScale: 0.35,
   },
   larva: { crawl: 0.11, jet: 0.75, jetCooldown: 1.6, strikeRange: 0.09, strikeCone: 0.6, strikeTime: 0.09, sense: 0.9, aiHit: 0.6, aiRest: 40, mealsToClimb: 3, climbTime: 6 },
-  snake: { notice: 1.7, speed: 0.42, burst: 0.95, sense: 4, strikeRange: 0.24, strikeFull: 0.36, aiHit: 0.6, aiRest: 70 },
+  snake: { notice: 1.7, speed: 0.42, burst: 0.95, sense: 4, strikeRange: 0.24, strikeFull: 0.36, aiHit: 0.6, aiRest: 70, hunger: 0.42 },
   lizard: { walk: 0.3, run: 1.15 },
   mouse: { walk: 0.4, run: 1.5 },
   bird: { speed: 4.2, dash: 8, hop: 0.45 },
@@ -43,8 +43,8 @@ export const T = {
   // HUNTING: how fast wild hunters get hungry again (1 = as slowly as at first), and how much they like what they rarely caught (lower = more tempting)
   hunt: { often: 1.8, likes: { minnow: 0.3, bass: 0.3, lizard: 0.55, duck: 0.8, squirrel: 0.8 } },
   // how fast YOU go compared with a wild animal out for a walk; holding C makes you creep
-  you: { walk: 1.6, creep: 0.5 },
-  // HOT ZONES: seconds each of the four busy places (pond, boulder pile, fallen giant, seep) has its turn, and the share of visitors it pulls in
+  you: { walk: 1.6, creep: 0.5, snakeFar: 2.1 },
+  // HOT ZONES: seconds each of the five busy places (pond, boulder pile, wildflower patch, fallen giant, seep) has its turn, and the share of visitors it pulls in
   zones: { every: 150, pull: .55 },
   // PACING: seconds between things happening near the player, and the breather after being hunted
   pace: { every: 60, calm: 35 },

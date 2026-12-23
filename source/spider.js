@@ -162,14 +162,14 @@ export const SpiderLife = {
     const b = s.hunter; if (b && (b.gone || b.player || b.prey)) return quit();
     if (!b) { // a songbird nearby notices the spider now and then
       if (s.state !== 'hub' && s.state !== 'eat' && s.state !== 'walk') return;
-      for (const q of this.list) if (q.kind === 'bird' && !q.player && !q.staged && !q.gone && !q.plan && !q.prey && !q.fam && q.grow >= 1 && q.state !== 'fly' && q.pos.distanceTo(s.pos) < 5 && Math.random() < dt * .007) { s.hunter = q; s.stage = 'come'; q.aim = s.player || null; break; }
+      for (const q of this.list) if (q.kind === 'bird' && !q.player && !q.staged && !q.gone && !q.plan && !q.prey && !q.fam && q.grow >= 1 && q.state !== 'fly' && q.pos.distanceTo(s.pos) < 5 && Math.random() < dt * .007) { s.hunter = q; s.watch = null; s.stage = 'come'; q.aim = s.player || null; break; }
       return;
     }
-    // it lands close by, eyes the spider for a few seconds (your warning), then darts in
-    const side = Math.sign(V.subVectors(b.pos, w.c).dot(w.n)) || 1, watch = { x: s.pos.x + w.n.x * .45 * side, y: s.pos.y + .06, z: s.pos.z + w.n.z * .45 * side }, strike = { x: s.pos.x + w.n.x * .07 * side, y: s.pos.y - .03, z: s.pos.z + w.n.z * .07 * side };
+    // it lands on the nearest perch, eyes the spider for a few seconds (your warning), then darts in
+    const side = Math.sign(V.subVectors(b.pos, w.c).dot(w.n)) || 1, seats = w.seats ||= [...this.birdSpots, ...this.hops].map(p => ({ p, d: Math.hypot(p.x - w.c.x, p.y - w.c.y, p.z - w.c.z) })).sort((a, b) => a.d - b.d).slice(0, 4).map(q => q.p), watch = s.watch ||= seats.find(p => !this.list.some(q => q !== b && !q.gone && q.pos.distanceTo(p) < .15)) || seats[0], /* a real perch: a bird cannot sit in the air in front of the web */ strike = { x: s.pos.x + w.n.x * .07 * side, y: s.pos.y - .03, z: s.pos.z + w.n.z * .07 * side };
     if (s.player) b.aim = s.player;
     if (s.stage === 'come') { if (Math.hypot(b.pos.x - watch.x, b.pos.y - watch.y, b.pos.z - watch.z) < .16 && b.state !== 'fly') { s.stage = 'eye'; s.t2 = rr(2.5, 4); b.plan = null; } else if (b.plan?.spider !== s) b.plan = { perch: watch, spider: s }; }
     else if (s.stage === 'eye') { b.plan = null; b.timer = 3; b.yaw = Math.atan2(s.pos.x - b.pos.x, s.pos.z - b.pos.z); if ((s.t2 -= dt) < 0) { s.stage = 'strike'; b.plan = { perch: strike, spider: s }; } }
-    else if (s.stage === 'strike') { if (b.plan?.spider !== s) b.plan = { perch: strike, spider: s }; if (Math.hypot(b.pos.x - strike.x, b.pos.y - strike.y, b.pos.z - strike.z) < .14) { const me = s.player; s.dead = rr(80, 150); b.munch = .9; b.plan = null; b.aim = null; s.hunter = null; s.stage = null; this.on.chirp?.(b); if (me) { s.player = null; this.on.eat?.(b, me); this.remove(me); } } }
+    else if (s.stage === 'strike') { if (b.plan?.spider !== s) b.plan = { perch: strike, spider: s }; if (Math.hypot(b.pos.x - strike.x, b.pos.y - strike.y, b.pos.z - strike.z) < .14) { const me = s.player; s.dead = rr(80, 150); b.munch = .9; b.state = 'fly'; b.plan = { perch: this.farSpot(b.pos) }; /* off with it, not sitting on thin air */ b.aim = null; s.hunter = null; s.stage = null; this.on.chirp?.(b); if (me) { s.player = null; this.on.eat?.(b, me); this.remove(me); } } }
   },
 };

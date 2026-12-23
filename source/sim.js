@@ -7,6 +7,7 @@ import { makeSnake, makeLizard, makeClutch, LandLife, COATS, COAT_NAMES, snakeLe
 import { makeMouse, MouseLife } from './mouse.js';
 import { makeBird, BirdLife, BIRDS } from './bird.js';
 import { FamilyLife } from './family.js';
+import { RouteLife } from './route.js';
 import { SpiderLife } from './spider.js';
 import { warmNests } from './nest.js';
 import { makeRaptor, HawkLife, HAWK_STAND } from './hawk.js';
@@ -54,7 +55,7 @@ export class Sim {
     for (const k of ['seep', 'seep', 'flowers']) { const q = this.placeOf(k); if (q) { const p = this.spotIn(q, .6); centres.push(p.setY(p.y + rr(.3, .9))); } }
     for (let i = 0; i < centres.length * 18; i++) this.gnats.push({ c: centres[i % centres.length], k: [rr(.6, 2.2), rr(.6, 2.2), rr(.6, 2.2), rr(0, 9), rr(0, 9), rr(0, 9)], pos: new THREE.Vector3(), dead: 0 });
     this.gp = new Float32Array(this.gnats.length * 3);
-    this.gnatMesh = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(this.gp, 3)), new THREE.PointsMaterial({ color: 0x1c1810, size: .005, map: dot, alphaTest: .4 })); this.gnatMesh.frustumCulled = false; scene.add(this.gnatMesh);
+    this.gnatMesh = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(this.gp, 3)), new THREE.PointsMaterial({ color: 0x1c1810, size: .005, map: dot, alphaTest: .4 })); this.farDots(this.gnatMesh.material); this.gnatMesh.frustumCulled = false; scene.add(this.gnatMesh);
     for (let i = 0; i < T.start.eggs; i++) this.add('eggs', this.shallow(), { age: rr(.1, .6) });
     for (let i = 0; i < T.start.tadpole; i++) this.add('tadpole', this.inPond(), { grow: rr(0, .7) });
     for (let i = 0; i < T.start.larva; i++) this.add('larva', this.inPond(), { grow: rr(.2, .9), meals: i % 2 });
@@ -293,7 +294,7 @@ export class Sim {
     if (e.kind === 'duck') { e.b.far(this.eye && !e.player ? e.pos.distanceTo(this.eye) : 0); const q = len / MODEL.duck, w = e.state === 'swim', o = e.open || 0; r.rotation.x = 0; r.position.y += (w ? .055 : DUCK_STAND * (1 - o * .6)) * q; e.b.pose({ young: e.grow < .6, open: o, flap: .12 + Math.sin(e.beat || 0) * .75, pitch: (e.lean || 0) + (e.peck && !w ? .5 : 0), bank: e.bank || 0, tip: e.tip || 0, sleep: e.doze || 0, walk: e.walk || 0, amp: e.amp || 0, swim: w, look: e.gaze || 0, under: e.sunk || 0 }); }
     if (e.kind === 'bat') { r.rotation.x = 0; r.position.y -= (e.upside || 0) * .27 * len / MODEL.bat; e.b.pose({ open: e.open || 0, flap: .1 + Math.sin(e.beat || 0) * .85, lag: Math.sin((e.beat || 0) - .9) * .6, pitch: e.lean || 0, bank: e.bank || 0, hang: e.upside || 0 }); }
     if (e.kind === 'butterfly') { r.position.y += .07 * len / MODEL.butterfly; r.rotation.x = 0; e.b.pose({ flap: e.flap ?? 1.3, bank: e.bank || 0, pitch: e.lean || 0, sip: e.drink || 0 }); }
-    if (e.kind === 'caterpillar') { r.position.y += .1 * len; r.rotation.x = e.climb ? -1.2 * Math.min(1, e.climb.t * 6) : e.tilt || 0; e.b.pose({ crawl: e.crawl || 0, amp: e.amp || 0, eat: e.munch > 0 ? 1 : 0, pupa: e.climb ? e.climb.t : 0, tick: t }); }
+    if (e.kind === 'caterpillar') { r.position.y += .1 * len; r.rotation.x = e.climb ? -1.2 * Math.min(1, e.climb.t * 6) : e.tilt || 0; e.b.pose({ crawl: e.crawl || 0, amp: e.amp || 0, eat: e.munch > 0 ? 1 : 0, pupa: e.climb ? e.climb.t : 0, tick: t, bend: e.bend || 0 }); }
     if (e.kind === 'rabbit') { r.position.y += RABBIT_STAND * len / MODEL.rabbit; e.b.pose({ hop: e.leap01 || 0, amp: e.dash ? 1 : .6, sit: e.sit || 0, flat: e.flat || 0, eat: e.chew || 0, look: e.gaze || 0, tick: t }); }
     if (e.kind === 'squirrel') return this.poseSquirrel(e, len);
     if (e.kind === 'fox') { r.position.y += FOX_STAND * len / MODEL.fox; if (e.leap) r.rotation.x = 0; e.b.pose({ walk: e.walk || 0, amp: e.amp || 0, run: e.gallop || 0, crouch: e.low || 0, air: e.air || 0, pitch: e.tip || 0, look: e.gaze || 0, eat: e.chew || 0, lie: e.down || 0, tick: t, wig: e.wig || 0, doze: e.curl || 0 }); }
@@ -303,4 +304,4 @@ export class Sim {
   }
 }
 const smoothBob = t => Math.max(0, Math.sin(t * .6)) ** 4; // push-ups, as basking lizards do
-Object.assign(Sim.prototype, FamilyLife, MothLife, CrookLife, SpiderLife, LandLife, MouseLife, BirdLife, HawkLife, FireflyLife, PaceLife, MammalLife, SquirrelLife, RavenLife, ButterflyLife, DuckLife, ClimbLife, FishLife, PlaceLife, MoveLife, FlockLife, SleepLife, PackLife);
+Object.assign(Sim.prototype, FamilyLife, RouteLife, MothLife, CrookLife, SpiderLife, LandLife, MouseLife, BirdLife, HawkLife, FireflyLife, PaceLife, MammalLife, SquirrelLife, RavenLife, ButterflyLife, DuckLife, ClimbLife, FishLife, PlaceLife, MoveLife, FlockLife, SleepLife, PackLife);

@@ -6,12 +6,12 @@ import { T } from './tuning.js';
 
 // how often each kind goes to one of these places instead of the pond's busy corner, and which ones it likes
 const LIKES = {
-  cricket: [.5, 'log', 'seep', 'berry', 'flowers'], snake: [.6, 'pile', 'pile', 'log', 'berry', 'seep'], fox: [.55, 'pile', 'log', 'seep', 'berry'], raven: [.5, 'log', 'seep', 'pile', 'berry', 'flowers'],
-  hawk: [.55, 'pile', 'log', 'seep', 'berry', 'flowers'], bat: [.35, 'seep', 'seep', 'log', 'flowers'], firefly: [.35, 'seep', 'log', 'flowers'], moth: [.6, 'flowers', 'flowers', 'berry', 'log'], lizard: [.45, 'pile', 'pile', 'log', 'flowers', 'berry'], dragonfly: [.07, 'seep'], butterfly: [.4, 'flowers', 'seep'],
+  cricket: [.5, 'log', 'seep', 'berry', 'flowers'], snake: [.6, 'pile', 'pile', 'log', 'berry', 'seep', 'flowers'], fox: [.55, 'pile', 'log', 'seep', 'berry', 'flowers'], raven: [.5, 'log', 'seep', 'pile', 'berry', 'flowers'],
+  hawk: [.55, 'pile', 'log', 'seep', 'berry', 'flowers'], bat: [.35, 'seep', 'seep', 'log', 'flowers'], firefly: [.35, 'seep', 'log', 'flowers'], moth: [.6, 'flowers', 'flowers', 'berry', 'log'], lizard: [.45, 'pile', 'pile', 'log', 'flowers', 'berry'], dragonfly: [.07, 'seep', 'flowers'], butterfly: [.4, 'flowers', 'seep'],
 };
-// HOT ZONES: the pond, the boulder pile, the fallen giant and the seep take turns being the busiest place, a few minutes each.
-// Whoever likes the busy one goes there more; the berry thicket and the flower patch still get visits, but fewer.
-export const HOT = ['pond', 'pile', 'log', 'seep'];
+// HOT ZONES: the pond, the boulder pile, the wildflower patch, the fallen giant and the seep take turns being the busiest place, a few minutes each.
+// Whoever likes the busy one goes there more; the berry thicket still gets visits, but fewer.
+export const HOT = ['pond', 'pile', 'flowers', 'log', 'seep'];
 const MAIN = new Set(HOT);
 export const PlaceLife = {
   placeOf(kind) { return this.places.find(q => q.kind === kind); },
@@ -34,7 +34,7 @@ export const PlaceLife = {
   // its next stop: usually close to where it lives now
   around(e, who, ...corner) { const q = this.placeAt(e.pos); return q ? this.spotIn(q, 1.4) : this.landSpot(...corner); },
   nearBerry(p, r) { let b = null, bd = r; for (const s of this.seeds) if (s.berry && s.dead <= 0) { const d = Math.hypot(s.pos.x - p.x, s.pos.z - p.z); if (d < bd) { bd = d; b = s; } } return b; },
-  berrySpot(s) { const l = this.placeOf('berry')?.bushes; if (!l) return this.landSpot(); for (let i = 0; i < 20; i++) { const b = l[Math.floor(Math.random() * l.length)], a = rr(0, 6.283), d = b.r + rr(.1, .75), x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; if (this.W.solids.every(q => Math.hypot(q.x - x, q.z - z) > q.r + .05)) return new THREE.Vector3(x, landH(x, z), z); } return this.spotIn(this.placeOf('berry')); },
+  berrySpot(s) { const l = this.placeOf('berry')?.bushes; if (!l) return this.landSpot(); for (let i = 0; i < 20; i++) { const b = l[Math.floor(Math.random() * l.length)], a = rr(0, 6.283), d = b.r + rr(.1, .75), x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; if (this.W.solids.every(q => Math.hypot(q.x - x, q.z - z) > q.r + .05) && this.foodAt(x, z)) return new THREE.Vector3(x, landH(x, z), z); } return this.spotIn(this.placeOf('berry')); },
   // blossom in spring, berries in summer and autumn, bare in winter
   stepPlaces() { const s = this.env.season, W = this.W, ripe = s === 1 || s === 2; if (W.berryM) W.berryM.visible = ripe; if (W.blossomM) W.blossomM.visible = s === 0; if (!ripe) for (const q of this.seeds) if (q.berry && q.dead < 1) { q.dead = 1.5; q.fresh = true; } },
 };

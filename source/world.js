@@ -180,6 +180,9 @@ function instanced(geo, mat, items, scene, opt = {}) {
 }
 
 // ---------- the world ----------
+// the covered den in the boulder pile: where it is, and the boulders over it (see THE COVERED DEN)
+const DEN = [-34.546, -22.006], denFloor = (x, z) => 1 - smooth(.95, 1.5, Math.hypot(x - DEN[0] + .15, z - DEN[1] - .1)); // trodden bare
+const ROOF = [[.45, .1, 1.62, 1.5, .8, 2.05, .02, .15, .27, 1], [-1.65, -.3, 1.15, .75, 1.1, .8, .1, 1, 0, 0], [-1.05, 1.15, 1.28, .5, .42, .55, .2, 2, .2, 2]];
 export function buildWorld(scene, renderer) {
   noiseTextures(); SCENERY = true;
   const W = { stumps: [], trees: [], lilies: [], reeds: [], weeds: [], solids: [], rocks: [], algae: [], perches: [], update: null };
@@ -237,7 +240,7 @@ export function buildWorld(scene, renderer) {
     paint(g, (c, x, y, z) => {
       const d = shoreDist(x, z), n = fbm(x * .38, z * .38, 3);
       if (d < 0) { c.copy(silt).lerp(moss, smooth(.45, .65, n)).lerp(mud, smooth(-1, 0, d) * .8); }
-      else { c.copy(grass).lerp(dry, smooth(.4, .7, n) * .7).lerp(dirt, bare(x, z)).lerp(mud, 1 - smooth(0, 1, d)); }
+      else { c.copy(grass).lerp(dry, smooth(.4, .7, n) * .7).lerp(dirt, Math.max(bare(x, z), denFloor(x, z))).lerp(mud, 1 - smooth(0, 1, d)); }
     });
     const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .96, bumpMap: noise, bumpScale: 1.3 }), {
       frag: `{ float far=smoothstep(6.,40.,length(vViewPosition)); float a=texture2D(uNoise,vWP.xz*1.9).r, b=texture2D(uNoise,vWP.xz*.27).r, e=texture2D(uNoise,vWP.zx*9.).r;
@@ -533,6 +536,7 @@ export function buildWorld(scene, renderer) {
     {
       const P = W.pile = { x: -30.7, z: -22.3, r: 8 }, q = rng(4242), c = (lo, hi) => lo + q() * (hi - lo), G = [...boulderG, ...[11, 12, 14, 17].map(s => mkBoulder(s))], Low = [...boulderLow, ...[11, 12, 14, 17].map(s => mkBoulder(s, 5))], list = G.map(() => []), small = [];
       const rock = (dx, dz, s, sit, calm) => {
+        if (Math.hypot(dx + 5.34, dz - .58) < .06) { dx = -6.1; dz = 1.75; } // this one lay in the doorway of the covered den
         const x = P.x + dx, z = P.z + dz; let y = landH(x, z) + s * c(.1, .3); if (sit) { let t = 0; for (const [i, j] of [[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4]]) t += W.climb(x + i * s, z + j * s) / 5; y = t + s * sit; }
         const vi = Math.floor(q() * G.length), k = c(.76, 1.1), tilt = calm ? .16 : 1.1, m = mat4(x, y, z, c(-tilt, tilt), q() * 6.3, c(-tilt, tilt), s * c(.9, 1.2), s * c(.62, 1.05), s * c(.8, 1.1)), it = { m, c: new THREE.Color(k, k * c(.95, .99), k * c(.86, .96)) }; if (s < .42) { small.push(it); if (s < .28) return; } else list[vi].push(it);
         W.hard.add(s < .42 ? rockLow : Low[vi], m, true); const { n, ext, h, top } = topOf(s < .42 ? rockG : G[vi], m, x, z);         const rk = { x, z, r: s * .84, top: top - s * .12, rock: true, n, ext, h }; W.solids.push(rk); W.rocks.push(rk);
@@ -543,6 +547,9 @@ export function buildWorld(scene, renderer) {
         const s = .16 + .5 * Math.pow(q(), 1.8); let best = null, bs = -9; for (let k = 0; k < 60; k++) { const t = q() * 6.283, d = 1 + 4 * Math.sqrt(q()), x = P.x + Math.cos(t) * d, z = P.z + Math.sin(t) * d, y = W.climb(x, z), g = s * 1.3; let rim = 0, low = 9; for (let e = 0; e < 8; e++) { const h = W.climb(x + Math.cos(e * .785) * g, z + Math.sin(e * .785) * g) - y; rim += Math.min(h, 1) / 8; low = Math.min(low, h); } const v = rim + Math.min(0, low) * 1.6 - (y - landH(x, z)) * .05; if (v > bs) { bs = v; best = [x - P.x, z - P.z]; } } rock(best[0], best[1], s, -.05);
       }
       for (let i = 0; i < 52; i++) { const t = q() * 6.283, d = 4.6 + 6.5 * Math.pow(q(), 1.6); rock(Math.cos(t) * d, Math.sin(t) * d, .09 + .95 * Math.pow(q(), 3.4), 0); } // and those that rolled away
+      // THE COVERED DEN: a hollow against the biggest boulder, roofed over by a few more. They hang above the floor, so they are not in W.rocks: animals walk in under them, only the camera and whoever flies must stay out. [toward +z, away from the big boulder, up, size x y z, tilt, turn, tilt, shape]
+      const den = { x: DEN[0], z: DEN[1] }, gy = landH(den.x, den.z); W.roofs = [];
+      for (const [s, f, u, sx, sy, sz, rx, ry, rz, vi] of ROOF) { const x = den.x - f, z = den.z + s, m = mat4(x, gy + u, z, rx, ry, rz, sx, sy, sz); list[vi].push({ m, c: new THREE.Color(.95, .92, .86) }); W.hard.add(Low[vi], m, true); W.roofs.push({ x, z, r: Math.min(sx, sz) * .8, lo: gy + u - sy * .7, hi: gy + u + sy * .7 }); }
       list.forEach((l, i) => l.length && instanced(G[i], rockM, l, scene, { cast: true, low: Low[i], px: 210 })); instanced(rockG, rockM, small, scene, { cast: true, low: rockTiny, px: 60 });
       for (const [x, z, H, seed] of [[-11.5, -2.5, 24, 71], [10.5, -9.5, 22.5, 82], [-3, 13, 20, 104]]) tree(P.x + x, P.z + z, H, seed);
       W.open = W.open.filter(([x, z]) => Math.hypot(x - P.x, z - P.z) > 7.5);
@@ -568,7 +575,7 @@ export function buildWorld(scene, renderer) {
     const c = l.free.pop() || l.g.map((g, i) => { const m = new THREE.InstancedMesh(g, l.m[i], l.cap); m.layers.set(1); m.receiveShadow = true; m.setColorAt(0, gcol); m.boundingSphere = new THREE.Sphere(); grassG.add(m); return m; });
     const r = rng(cx * 7349 + cz * 9151 + l.cell * 31), n = [0, 0], x0 = cx * l.cell, z0 = cz * l.cell;
     for (let i = 0; i < l.cap; i++) {
-      const x = x0 + r() * l.cell, z = z0 + r() * l.cell, a = r(), b = r(), q = r(), e = r(), d = shoreDist(x, z); if (d < .12 || Math.hypot(x, z) > 84 || a < bare(x, z) * 1.1 || !clear(x, z)) continue;
+      const x = x0 + r() * l.cell, z = z0 + r() * l.cell, a = r(), b = r(), q = r(), e = r(), d = shoreDist(x, z); if (d < .12 || Math.hypot(x, z) > 84 || a < bare(x, z) * 1.1 || a < denFloor(x, z) * 1.1 || !clear(x, z)) continue;
       const k = b < longGrass(x, z) * .55 ? 0 : 1, s = (k ? .8 + q * .8 : .7 + q * .5) * Math.min(1, .5 + d), t = .75 + e * .45; c[k].setMatrixAt(n[k], mat4(x, landH(x, z) - .004, z, (q - .5) * .15, a * 63, (e - .5) * .15, s, s * (.75 + e * .4), s)); c[k].setColorAt(n[k]++, gcol.setRGB(t * (.95 + q * .35), t, t * .85));
     }
     const mx = x0 + l.cell / 2, mz = z0 + l.cell / 2; c.forEach((m, k) => { m.full = n[k]; m.count = Math.ceil(n[k] * LOD.grass); m.visible = n[k] > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; m.boundingSphere.center.set(mx, landH(mx, mz) + .4, mz); m.boundingSphere.radius = l.cell * .75 + 1.2; }); return c;
@@ -718,7 +725,7 @@ export function buildWorld(scene, renderer) {
   // walkable height; only counts surfaces the animal can step onto from y
   W.ground = (x, z, y) => { let h = landH(x, z); for (const s of W.stumps) if (s.top <= y + .03 && s.top > h && Math.hypot(x - s.x, z - s.z) < s.r) h = s.top; if (h < 0 && U.uIce.value > .6 && y > -.02) return 0; if (h < .004 && y > -.025 && U.uLily.value > .5) for (const l of W.lilies) if (Math.hypot(x - l.x, z - l.z) < l.r) h = .006; return h; };
   // ground for climbers, boulders included
-  W.block = (p, climber) => { for (const s of W.trees) push(p, s, 1e9); for (const s of W.stumps) push(p, s, s.top - .03); for (const s of W.solids) if (!((climber === true || climber === 'squirrel') && s.rock) && !((climber === 'mouse' || climber === 'squirrel') && s.bush) && !s.log) push(p, s, s.top); W.logWall?.(p, climber === true || climber === 'squirrel'); };
+  W.block = (p, climber) => { for (const s of W.trees) push(p, s, 1e9); for (const s of W.stumps) push(p, s, s.top - .03); for (const s of W.solids) if (!((climber === true || climber === 'squirrel') && s.rock) && !((climber === 'mouse' || climber === 'squirrel') && s.bush) && !s.log) push(p, s, s.top); W.logWall?.(p, climber === true || climber === 'squirrel'); if (W.roofs) for (const s of W.roofs) if (p.y > s.lo) push(p, s, s.hi); };
   const push = (p, s, top) => { if (p.y >= top) return; const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), r = s.r + .03; if (d < r && d > .0001) { p.x = s.x + dx / d * r; p.z = s.z + dz / d * r; } };
   SCENERY = false;
   return W;

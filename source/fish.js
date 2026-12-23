@@ -44,10 +44,12 @@ export const FishLife = {
     this.beds = this.W.algae.filter(a => a.y < -.13 && a.y > -.45); if (!this.beds.length) this.beds = this.W.algae.slice(0, 20);
     this.schools = [0, 1].map(() => { const p = this.schoolSpot(); return { c: p.clone(), p, t: rr(4, 20), dir: new THREE.Vector3(0, 0, 1) }; });
     this.floats = Array.from({ length: 22 }, () => { const f = { pos: new THREE.Vector3(), dead: 0, k: rr(0, 9) }; this.dropFloat(f); return f; }); // gnats that have fallen on the water
-    const dot = canvas(32, 32, g => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(16, 16, 13, 7, .5, 0, 7); g.fill(); }); this.fp = new Float32Array(this.floats.length * 3);
-    this.floatMesh = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(this.fp, 3)), new THREE.PointsMaterial({ color: 0x2a2318, size: .007, map: dot, alphaTest: .4 })); this.floatMesh.frustumCulled = false; this.floatMesh.layers.set(1); this.scene.add(this.floatMesh);
+    const dot = canvas(32, 32, g => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(16, 16, 13, 7, .5, 0, 7); g.fill(); }); this.floatP = new Float32Array(this.floats.length * 3);
+    this.floatMesh = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(this.floatP, 3)), new THREE.PointsMaterial({ color: 0x2a2318, size: .007, map: dot, alphaTest: .4 })); this.farDots(this.floatMesh.material); this.floatMesh.frustumCulled = false; this.floatMesh.layers.set(1); this.scene.add(this.floatMesh);
     for (let i = 0; i < T.start.bass; i++) this.addFish('bass', { grow: i ? rr(.6, 1) : 1 }); for (let i = 0; i < T.start.minnow; i++) this.addFish('minnow', { grow: rr(.5, 1) });
   },
+  // gnats a few metres off would be less than a dot on the screen: from .9 m on they stay as large as they look there, and past 5 m they shrink away again
+  farDots(m) { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('gl_PointSize *= ( scale / - mvPosition.z );', '{ float gz = - mvPosition.z; gl_PointSize *= scale / ( gz < .9 ? gz : mix( .9, gz, smoothstep( 5., 14., gz ) ) ); }'); }; m.customProgramCacheKey = () => 'farDots'; },
   dropFloat(f) { for (let i = 0; i < 20; i++) { const a = Math.random() < .8 ? MID + rr(-.5, .5) : rr(0, 6.28), r = shoreR(a) - rr(.6, 4); f.pos.set(Math.cos(a) * r, 0, Math.sin(a) * r); if (landH(f.pos.x, f.pos.z) < -.1) return; } },
   // a place for the school: mostly over the plants, sometimes right at the edge, deep in winter
   schoolSpot() {
@@ -72,7 +74,7 @@ export const FishLife = {
   scareFish(e, from) { const a = Math.atan2(e.pos.x - from.pos.x, e.pos.z - from.pos.z); for (const q of this.list) if (isFish(q) && q.kind === e.kind && !q.player && !q.staged && !q.gone && (q === e || (q.kind === 'minnow' && q.pos.distanceTo(e.pos) < .45))) { q.fear = rr(.7, 1.3); q.flee = a + rr(-.7, .7); q.prey = null; q.lunge = null; } },
   stepFish(dt) {
     const cold = this.env.season === 3; this.floatMesh.visible = !cold;
-    this.floats.forEach((f, i) => { if (f.dead > 0 && (f.dead -= dt) <= 0) this.dropFloat(f); if (cold) f.dead = Math.max(f.dead, 1); f.pos.x += Math.sin(this.t * .3 + f.k) * dt * .012; f.pos.z += Math.cos(this.t * .24 + f.k * 2) * dt * .012; this.fp[i * 3] = f.pos.x; this.fp[i * 3 + 1] = f.dead > 0 ? -999 : .002; this.fp[i * 3 + 2] = f.pos.z; }); this.floatMesh.geometry.attributes.position.needsUpdate = true;
+    this.floats.forEach((f, i) => { if (f.dead > 0 && (f.dead -= dt) <= 0) this.dropFloat(f); if (cold) f.dead = Math.max(f.dead, 1); f.pos.x += Math.sin(this.t * .3 + f.k) * dt * .012; f.pos.z += Math.cos(this.t * .24 + f.k * 2) * dt * .012; this.floatP[i * 3] = f.pos.x; this.floatP[i * 3 + 1] = f.dead > 0 ? -999 : .002; this.floatP[i * 3 + 2] = f.pos.z; }); this.floatMesh.geometry.attributes.position.needsUpdate = true;
     for (const s of this.schools) { if ((s.t -= dt) < 0 && !s.hold) { s.t = cold ? rr(40, 80) : rr(9, 24); s.p = this.schoolSpot(); if (this.env.dark && !cold) { const l = this.reedBeds ||= this.W.reeds.filter(r => r.base < -.15 && r.base > -.5); let r = l[0], bd = 1e9; for (let i = 0; i < 30; i++) { const q = l[Math.floor(Math.random() * l.length)], d = Math.hypot(q.x - s.c.x, q.z - s.c.z); if (d < bd) { bd = d; r = q; } } s.p.set(r.x, r.base * .6, r.z); s.t = 60; } } V.copy(s.p).sub(s.c); const d = V.length(); if (d > .03) { V.divideScalar(d); s.dir.lerp(V, damp(1.2, dt)); s.c.addScaledVector(V, Math.min(d, (cold || this.env.dark ? .05 : .15) * Math.min(1, d / .4 + .2) * dt)); } else s.dir.multiplyScalar(1 - damp(1, dt)); s.c.y = clamp(s.c.y, landH(s.c.x, s.c.z) + .03, -.03); }
   },
 

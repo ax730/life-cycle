@@ -26,7 +26,7 @@ export function whyNot(h, me, sim, grace) {
   if (h.kind === 'owl' && !e.dark) return 'Owls sleep by day. They hunt at night';
   if (air && (h.prey === me || h.aim === me)) return (h.kind === 'owl' ? 'An owl' : 'A ' + h.kind) + ' is hunting you. ' + ({ frog: 'Dive under water', bird: 'Take off', bat: 'Keep moving', bass: 'Swim deeper', minnow: 'Swim deeper', duck: me.state === 'swim' ? 'Click anywhere to dive' : 'Get to the water' }[me.kind] || (me.kind === 'squirrel' ? me.on ? 'Stay in the tree' : 'Run up a tree' : 'Run to a bush'));
   if (air && me.kind === 'bird' && me.state !== 'ground') return All + ' catch birds on the ground. You are too quick for it up here';
-  if (h.kind === 'bass') return me.climb ? 'You are out of the water. The bass can\'t reach you' : sim.inReeds(me) ? 'You are safe in the reeds. The bass can\'t get at you there' : h.prey === me ? 'A small bass is hunting you. Dart away, or hide in the reeds' : e.season === 3 ? 'Bass hardly eat in winter' : full ? 'This bass has just eaten. It isn\'t hungry' : 'The bass hasn\'t noticed you yet. Careful';
+  if (h.kind === 'bass') return me.climb ? 'You are out of the water. The bass can\'t reach you' : sim.inReeds(me) ? 'You are safe in the reeds. The bass can\'t get at you there' : h.prey === me ? 'A small bass is hunting you. Dart away, or hide in the reeds' : e.season === 3 ? 'Bass hardly eat in winter' : full ? 'This bass has just eaten. It isn\'t hungry' : h.cool > 3.01 /* it looks around every 3 seconds; longer is a rest after a miss */ ? 'This bass just missed or gave up. It needs a moment before it tries again' : 'The bass hasn\'t noticed you yet. Careful';
   if ((me.kind === 'bass' || me.kind === 'minnow') && h.prey !== me && sim.hidden(me)) return e.season === 3 ? 'You are safe under the ice' : me.kind === 'minnow' && sim.inReeds(me) ? `You are safe in the reeds. The ${n} can't reach you there` : `You are deep enough. The ${n} can't reach you`;
   if (h.kind === 'bird' || h.kind === 'lizard') {
     const who = h.kind === 'bird' ? 'songbird' : 'lizard'; if (me.climb) return 'Nothing notices a chrysalis. You are safe';
@@ -35,6 +35,7 @@ export function whyNot(h, me, sim, grace) {
     if (me.kind === 'butterfly' && me.state !== 'perch') return `The ${who} can only catch you when you land`;
     if (me.kind === 'caterpillar' && me.still > 1.5) return `You are holding still, so the ${who} can't make you out`;
     if (full) return `This ${who} has just eaten. It isn't hungry`;
+    if (h.cool > 0) return `This ${who} just missed or gave up. It needs a moment before it tries again`;
     return `The ${who} hasn't noticed you yet. Careful`;
   }
   if (h.kind === 'fox' && e.raining) return 'Foxes lie down and wait out the rain';
@@ -139,6 +140,7 @@ export class Hints {
     const { G, sim } = this.x, me = G.me, out = []; if (!me) { if (G.mode === 'play' && !G.killer && G.still > 12) out.push(['free', 'You need to click an animal, or its coloured dot, to become it', 0]); return out; }
     let best = null, bd = 9; for (const k of hunters(me.kind)) { const h = sim.nearest(me.pos, k, NEAR[k]); if (h) { const d = h.pos.distanceTo(me.pos); if (d < bd) { bd = d; best = h; } } } if (eats('hawk', me.kind) || eats('owl', me.kind)) best = sim.nearest(me.pos, 'hawk', 45, h => h.prey === me) || sim.nearest(me.pos, 'owl', 45, h => h.prey === me) || best; for (const k of ['bird', 'lizard']) if (eats(k, me.kind)) best = sim.nearest(me.pos, k, 20, h => h.prey === me) || best; if (eats('bass', me.kind)) best = sim.nearest(me.pos, 'bass', 4, h => h.prey === me) || best; if (eats('raven', me.kind)) best = sim.nearest(me.pos, 'raven', 45, h => h.prey === me) || best; if (eats('fox', me.kind)) best = sim.nearest(me.pos, 'fox', 20, h => h.prey === me) || best; // a hunter right beside you, or a hawk coming down
     const hunts = t => / (is hunting|is stalking) you/.test(t); if (best) { const t = whyNot(best, me, sim, G.grace); if (!(hunts(t) && this.x.knows?.(best.kind))) out.push(['why-' + best.kind + '-' + t, t, / is hunting you/.test(t) ? .3 : 1.2]); }
+    if ((me.kind === 'butterfly' || me.kind === 'dragonfly') && me.state !== 'perch' && !me.webbed && sim.webs && sim.webSeason() && sim.webs.some(w => w.c.distanceTo(me.pos) < w.r + .7)) out.push(['nearweb', 'There is a spider web right beside you. Fly around it, or you will stick to it', 1.1]);
     out.push(...needs(me, this.x.state(me)));
     if (me.kind === 'dragonfly' && sim.env.raining && sim.of('dragonfly').some(o => o !== me && o.state === 'perch' && o.pos.distanceTo(me.pos) < 4)) out.push(['roost', 'The other dragonflies are waiting out the rain on the reeds', 4]);
     if (me.kind === 'lizard' && (sim.env.raining || sim.env.dark) && sim.of('lizard').some(o => o !== me && o.pos.distanceTo(me.pos) < 4)) out.push(['shelter', sim.env.raining ? 'The other lizards are sheltering from the rain' : 'The other lizards are resting for the night', 4]);

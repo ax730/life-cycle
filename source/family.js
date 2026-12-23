@@ -94,7 +94,7 @@ export const FamilyLife = {
   // fox dens: gaps between the boulders, and the mouth of the hollow log. Nobody else lives in them
   initDens() {
     const at = k => (this.placeOf(k)?.shelter || []).filter(s => s.den); const all = [...at('pile'), ...at('log')]; for (const d of all) this.denMap(d); const open = l => l.filter(d => d.map.f[1] < 1e8 || d.map.f[d.map.f.length - 2] < 1e8); // some gaps are closed in by boulders: nobody can walk in, so nobody lives there
-    this.foxDens = [...open(at('pile')).slice(0, 2), ...open(at('log')).slice(0, 1)]; for (const d of all) if (this.foxDens.includes(d) || !open([d]).length) d.fox = true; // no other animal beds down in these
+    this.foxDens = [...open(at('pile')).slice(0, 3), ...open(at('log')).slice(0, 1)]; for (const d of all) if (this.foxDens.includes(d) || !open([d]).length) d.fox = true; // no other animal beds down in these
   },
   // the way in between the rocks: how far every spot around a den is from it, on foot (a square of 23 metres, in steps of 30 cm)
   denMap(d) {
@@ -110,7 +110,11 @@ export const FamilyLife = {
     if (f[i * n + j] > 1e8 && low(6) > 1e8) return this.toward(e, b); for (let k = 0; k < 2; k++) low(1); this.toward(e, { x: d.x + (i - h) * s, z: d.z + (j - h) * s }); return far;
   },
   // the nearest den no other fox is using
-  denFor(e) { let b = null, bd = 1e9; const used = this.of('fox').filter(f => f !== e && f.mom !== e && !(e.fam && f.fam === e.fam)).flatMap(f => [f.fam?.home, f.bed]).filter(Boolean); for (const d of this.foxDens) { if (used.some(u => Math.hypot(u.x - d.x, u.z - d.z) < 1)) continue; const k = Math.hypot(d.x - e.pos.x, d.z - e.pos.z); if (k < bd) { bd = k; b = d; } } return b; },
+  denFor(e) { // a den with a family in it is taken. One where a lone fox only sleeps is taken for the wild ones, but it makes way for you
+    let b = null, bd = 1e9; const others = this.of('fox').filter(f => f !== e && f.mom !== e && !(e.fam && f.fam === e.fam)), at = (u, d, r = 1) => !!u && Math.hypot(u.x - d.x, u.z - d.z) < r, single = f => !f.fam && !f.mom && f.grow >= 1;
+    for (const d of this.foxDens) { if (others.some(f => at(f.fam?.home, d) || (at(f.bed, d) && !(e.player && single(f))) || (f.player && at(f.pos, d, 4)))) continue; const k = Math.hypot(d.x - e.pos.x, d.z - e.pos.z); if (k < bd) { bd = k; b = d; } }
+    if (b && e.player && bd < 4) for (const f of others) if (at(f.bed, b) && single(f)) { f.bed = null; f.bedD = undefined; f.bedT = 0; f.rest = 0; } // it gets up and looks for another place
+    return b; },
 
   // wild families: hawks and owls nest in spring and summer, foxes have kits at the den
   wildFamilies() {

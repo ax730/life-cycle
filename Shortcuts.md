@@ -22,7 +22,7 @@
 | Key | What it does |
 |---|---|
 | V | Back to the film |
-| F | Leave your animal and fly |
+| F | Leave your animal and fly. While you are moving: press it twice (the same for V and the number keys) |
 | W A S D or arrows | Move. Spider: up, down and across its web. Squirrel in a tree: up, down and round the trunk, or along the branch; run straight at a trunk to climb it, or past it to go round. On foot, A and D turn you as you go. A songbird hops: on the ground, or from perch to perch |
 | Shift | Faster (hawk, owl, raven: dive; raven on the ground: hop) |
 | Space | Up. Birds climb forward, the way they face (squirrel: leap to the next branch or to the ground; spider: drop down on a thread to escape, press again to climb back; frog: leap, hold for a bigger one; songbird, raven: take off; duck: fly when grown; fox: pounce; lizard, mouse, rabbit, or a fox with no prey near: jump) |
@@ -68,7 +68,7 @@ Works any time, from the film or from any other animal. The Animals page of the 
 | Click a bush, stump, rock, log or bare branch | Songbird, raven, hawk, owl: perch there. If it is close, one hop |
 | Click a tree | Hawk, owl or raven: land in it, also the dead tree at the seep; bat: hang in it; rat snake: climb it (then W up, S down); squirrel: climb to that branch |
 | Click the portrait | While playing: open the field guide. In the film: become that animal |
-| Fly freely button | Leave the film or your animal and fly |
+| Fly freely button | Leave the film or your animal and fly. Just after a hunting click: press it twice |
 | Field guide button | Open the field guide |
 | Next scene button | The next scene of the film; while playing: back to the film |
 | Field guide, Places page | Pick one of the six places: Go there (fly freely in front of it) or Watch it in the film |
@@ -86,6 +86,7 @@ The buttons appear by themselves on a touch screen. On a computer, add `?touch` 
 | Tap | Go there, eat or hunt |
 | One finger | Look around |
 | Two fingers | Zoom in or out (when flying: change speed) |
+| In the field guide | Two fingers make the page larger or smaller, one finger moves the enlarged page. Closing the book puts it back |
 | Stick | Move; pushed all the way: faster |
 | Round buttons | What Space and C do for your animal: Jump, Leap, Fly, Dive, Land, Pounce, Creep, Up, Down |
 | Star button | Lay eggs or have young. It shows when you are ready |

@@ -41,11 +41,11 @@ export function makeSolids() {
     },
     // straight up from p: how many more times it leaves something solid than it enters one
     inside(p) { if (!up(p, 0, 0)) return false; return up(p, .0031, .0017) || up(p, -.0023, -.0037); }, // asked twice, as a line that just grazes an edge can count wrong
-    // along the line from a to b: how far (0 to 1) until the first big solid
-    cast(a, b) {
+    // along the line from a to b: how far (0 to 1) until the first big solid (all: thick branches count too)
+    cast(a, b, all) {
       const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dz), N = Math.max(1, Math.ceil(L / (C * .45))), seen = new Set(); let best = 1;
       for (let i = 0; i <= N; i++) { const k = i / N; if (k - 1 / N > best) break; const x = a.x + dx * k, z = a.z + dz * k, c = key(Math.floor(x / C), Math.floor(z / C)); if (seen.has(c)) continue; seen.add(c); const l = grid.get(c); if (!l) continue;
-        for (const n of l) { if (!(F[n] & 1)) continue; const o = n * 9, ex = P[o + 3] - P[o], ey = P[o + 4] - P[o + 1], ez = P[o + 5] - P[o + 2], fx = P[o + 6] - P[o], fy = P[o + 7] - P[o + 1], fz = P[o + 8] - P[o + 2], hx = dy * fz - dz * fy, hy = dz * fx - dx * fz, hz = dx * fy - dy * fx, D = ex * hx + ey * hy + ez * hz; if (Math.abs(D) < 1e-12) continue; const tx = a.x - P[o], ty = a.y - P[o + 1], tz = a.z - P[o + 2], u = (tx * hx + ty * hy + tz * hz) / D; if (u < 0 || u > 1) continue; const qx = ty * ez - tz * ey, qy = tz * ex - tx * ez, qz = tx * ey - ty * ex, v = (dx * qx + dy * qy + dz * qz) / D; if (v < 0 || u + v > 1) continue; const t = (fx * qx + fy * qy + fz * qz) / D; if (t > 0 && t < best) best = t; } }
+        for (const n of l) { if (!all && !(F[n] & 1)) continue; const o = n * 9, ex = P[o + 3] - P[o], ey = P[o + 4] - P[o + 1], ez = P[o + 5] - P[o + 2], fx = P[o + 6] - P[o], fy = P[o + 7] - P[o + 1], fz = P[o + 8] - P[o + 2], hx = dy * fz - dz * fy, hy = dz * fx - dx * fz, hz = dx * fy - dy * fx, D = ex * hx + ey * hy + ez * hz; if (Math.abs(D) < 1e-12) continue; const tx = a.x - P[o], ty = a.y - P[o + 1], tz = a.z - P[o + 2], u = (tx * hx + ty * hy + tz * hz) / D; if (u < 0 || u > 1) continue; const qx = ty * ez - tz * ey, qy = tz * ex - tx * ez, qz = tx * ey - ty * ex, v = (dx * qx + dy * qy + dz * qz) / D; if (v < 0 || u + v > 1) continue; const t = (fx * qx + fy * qy + fz * qz) / D; if (t > 0 && t < best) best = t; } }
       return best;
     },
     // fly from p by (x, y, z): slides along what it meets and never ends up inside
@@ -53,7 +53,7 @@ export function makeSolids() {
     // a point that has to be free: up and out of whatever it is in
     free(p) { for (let i = 0; i < 160 && S.inside(p); i++) p.y += .06; return p; },
     // a camera that wants to be at p and looks at something at eye: in front of what stands between them (when near is set), and never inside anything
-    settle(p, eye, r, near) { const clear = !S.inside(eye); if (clear && (near || S.inside(p))) { const L = p.distanceTo(eye), t = S.cast(eye, p); if (t < 1) p.lerpVectors(eye, p, Math.max(0, t - 2.2 * r / Math.max(L, 1e-4))); } if (S.inside(p)) S.free(p); if (S.resolve(p, r) && S.inside(p)) S.free(p); return p; },
+    settle(p, eye, r, near, all) { const clear = !S.inside(eye); if (clear && (near || S.inside(p))) { const L = p.distanceTo(eye), t = S.cast(eye, p, all); if (t < 1) p.lerpVectors(eye, p, Math.max(0, t - 2.2 * r / Math.max(L, 1e-4))); } if (S.inside(p)) S.free(p); if (S.resolve(p, r) && S.inside(p)) S.free(p); return p; },
   };
   return S;
 }
