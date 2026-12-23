@@ -49,8 +49,8 @@ export function makeRaptor(kind) {
   }
   const parts = []; root.traverse(o => { if (o.isMesh) parts.push(o); }); let near = true;
   // open 0 = folded and upright, 1 = flying; sweep pulls the wings back for a dive; claw swings the feet forward
-  return { root, far(d) { const n = d < 40; if (n !== near) { near = n; for (const o of parts) o.castShadow = n; } }, pose({ open, flap, lag, pitch, bank, sweep, claw, look, eat, step = 0, strut = 0 }) {
-    const up = (1 - open) * (1 - eat) * lean; body.rotation.set(pitch - up + eat * .45, 0, bank); head.rotation.set(up * .95 - pitch * .55 + eat * .5, look, 0); tail.rotation.x = -(1 - open) * .12; tail.scale.x = lerp(.5, 1.25, open) * lerp(1, .55, sweep);
+  return { root, far(d) { const n = d < 40; if (n !== near) { near = n; for (const o of parts) o.castShadow = n; } }, pose({ open, flap, lag, pitch, bank, sweep, claw, look, eat, step = 0, strut = 0, sit = 0 }) {
+    const up = (1 - open) * (1 - eat) * lean * (1 - sit * .8); /* lying on the eggs it does not stand upright */ body.rotation.set(pitch - up + eat * .45, 0, bank); head.rotation.set(up * .95 - pitch * .55 + eat * .5, look, 0); tail.rotation.x = -(1 - open) * .12; tail.scale.x = lerp(.5, 1.25, open) * lerp(1, .55, sweep);
     for (const [a, h] of wings) { a.rotation.set(lerp(-1.5, .03, open), lerp(1.6, .02 - sweep * .35, open), lerp(.05, flap, open)); a.scale.set(lerp(.54, 1, open), 1, lerp(.62, 1, open)); h.rotation.set(0, lerp(0, sweep * 1.15, open), lerp(0, lag, open)); }
     body.position.y = Math.abs(Math.sin(step)) * strut * .02; body.rotation.y = Math.sin(step) * strut * .06; head.position.z = .3 + Math.cos(step * 2) * strut * .025; for (const [i, l] of legs.entries()) { l.rotation.x = lerp(1.57 + Math.sin(step + i * Math.PI) * strut * .5, lerp(3.05, .75, claw), open); l.scale.y = lerp(1, .22, open * (1 - claw)); } /* feet fold flat under the tail in flight */
   } };
