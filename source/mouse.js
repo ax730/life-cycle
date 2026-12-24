@@ -44,7 +44,7 @@ export const MouseLife = {
     const s = this.nearest(e.pos, 'snake', .9, q => q.vel.length() > .19 || q.pos.distanceTo(e.pos) < .17 || q.st > 0); if (s && Math.random() < dt * 5) { e.fear = rr(2, 4); e.home = this.cover(e.pos).bush; return; }
     if (e.timer < 0) { e.timer = rr(5, 12); e.out = Math.random() < (this.env.dark || this.env.season === 3 ? .95 : .5); e.bite = null; } // by day it mostly keeps to cover
     if (!e.out) { const d = Math.hypot(e.home.x - e.pos.x, e.home.z - e.pos.z); if (d > e.home.r * .7) this.toward(e, e.home); return; }
-    const b = e.bite && e.bite.dead <= 0 ? e.bite : this.nearSeed(e.pos, 4); e.bite = b; if (!b) { e.out = false; return; } const d = this.toward(e, b.pos); if (d < this.biteReach(e)) { this.takeSeed(e, b); e.bite = null; } else { e.dash = d > .5; if (Math.sin(e.t * 1.9) < -.45) e.move.set(0, 0, 0); } // scurry, stop, listen
+    const b = e.bite && e.bite.dead <= 0 ? e.bite : (this.env.season === 2 && Math.random() < .5 && this.nearAcorn(e.pos, 5)) || this.nearSeed(e.pos, 4); e.bite = b; if (!b) { e.out = false; return; } const d = this.toward(e, b.pos); if (d < this.biteReach(e)) { b.nut ? this.eatAcorn(e, b) : this.takeSeed(e, b); e.bite = null; } else { e.dash = d > .5; if (Math.sin(e.t * 1.9) < -.45) e.move.set(0, 0, 0); } // scurry, stop, listen
   },
   up_mouse(e, dt) {
     const M = T.mouse, sp = (e.dash ? M.run : M.walk * (e.pace || 1)) * (.55 + .45 * e.grow) * (e.munch > 0 && !e.fear ? 0 : 1), p = e.pos; e.munch = Math.max(0, (e.munch || 0) - dt); e.vel.x = lerp(e.vel.x, e.move.x * sp, damp(12, dt)); e.vel.z = lerp(e.vel.z, e.move.z * sp, damp(12, dt)); const s = Math.hypot(e.vel.x, e.vel.z), ox = p.x, oz = p.z;

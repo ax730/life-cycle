@@ -16,8 +16,10 @@ export const PaceLife = {
   note(what) { this.pace.quiet = 0; this.pace.log.push({ t: this.t, what }); if (this.pace.log.length > 200) this.pace.log.shift(); },
   // a strike close enough for the player to see
   witness(h) {
-    const f = this.focus; if (!f || h.player || h.prey === f.me || h.staged) return; const wet = landH(f.pos.x, f.pos.z) < 0 && f.pos.y < .05; const low = h.kind === 'larva' || h.kind === 'bass'; if (low !== wet && (low || WET.includes(f.me?.kind))) return; // from under water you only see what happens under water
-    if (h.pos.distanceTo(f.pos) < { hawk: 20, owl: 20, raven: 16, bird: 4, lizard: 2, fox: 14, snake: 4, frog: 3, larva: 1.2, bass: 2 }[h.kind]) this.note('seen ' + h.kind);
+    const f = this.focus; if (!f || h.player || h.prey === f.me || h.staged) return;
+    // a bird or a lizard after an insect, or a snake after a cricket, is everyday life: it does not count, or real danger would never get its turn. To an insect it is danger
+    if ((h.kind === 'bird' || h.kind === 'lizard' || (h.kind === 'snake' && h.prey && !h.prey.kind)) && !['butterfly', 'caterpillar', 'dragonfly', 'spider'].includes(f.me?.kind)) return; const wet = landH(f.pos.x, f.pos.z) < 0 && f.pos.y < .05; const low = h.kind === 'larva' || h.kind === 'bass'; if (low !== wet && (low || WET.includes(f.me?.kind))) return; // from under water you only see what happens under water
+    if (h.pos.distanceTo(f.pos) < { hawk: 20, owl: 20, raven: 16, bird: 4, lizard: 2, fox: 14, snake: 4, frog: 3, larva: .7, bass: .8 }[h.kind]) this.note('seen ' + h.kind);
   },
   stepPace(dt) {
     const f = this.focus, P = this.pace; if (!f) return; const me = f.me; P.quiet += dt; P.calm -= dt;
@@ -41,7 +43,7 @@ export const PaceLife = {
     const wet = me && WET.includes(me.kind); /* under water, hunts up here go unseen */
     if (sky && !wet && sky !== me?.kind) show.push(() => { const q = near(RAPTOR_PREY, 16); return q && this.canTake(sky, q) && this.callRaptor(sky, q); });
     if (snakes && !wet && me?.kind !== 'snake') show.push(() => { const q = near(['frog', 'mouse', 'lizard'], 3.5); return q && this.callSnake(q); });
-    if (dry && !e.dark && !wet) show.push(() => { const q = this.list.find(q => (q.kind === 'butterfly' || q.kind === 'caterpillar') && !q.player && !q.staged && !this.bugSafe(q) && q.pos.distanceTo(pos) < 3); return q && this.callBird(q); });
+    if (dry && !e.dark && !wet) show.push(() => { const q = this.list.find(q => (q.kind === 'butterfly' || q.kind === 'caterpillar') && !q.player && !q.staged && !this.bugSafe(q) && q.pos.distanceTo(pos) < 4); return q && this.callBird(q); });
     if (dry && !wet && me?.kind !== 'fox') show.push(() => { const q = near(FOX, 11); return q && this.foxReach(q) && this.callFox(q); });
     const mix = l => l.sort(() => Math.random() - .5), order = P.turn++ % 2 ? [...mix(show), ...mix(at)] : [...mix(at), ...mix(show)]; for (const go of order) { const r = go(); if (r) return r; } return false;
   },
@@ -68,7 +70,7 @@ export const PaceLife = {
     if (l.pos.distanceTo(me.pos) > 1) { const to = this.unseen(me.pos, .5, .95, p => p.y < -.06); if (!to) return false; l.pos.copy(to); l.vel.set(0, 0, 0); } Object.assign(l, { quarry: me, left: 14, cool: 0 }); return true;
   },
   callFrog(me) { // a frog on the bank or a lily pad, right below
-    let b = null, bd = .75; for (const p of this.W.perches) { const d = Math.hypot(p.x - me.pos.x, p.z - me.pos.z); if (d < bd) { bd = d; b = p; } } if (!b || me.pos.y > Math.max(0, landH(b.x, b.z)) + .9) return false;
+    let b = null, bd = 1.1; for (const p of this.W.perches) { const d = Math.hypot(p.x - me.pos.x, p.z - me.pos.z); if (d < bd) { bd = d; b = p; } } if (!b || me.pos.y > Math.max(0, landH(b.x, b.z)) + .9) return false;
     const f = this.free('frog', me.pos, h => h.state === 'sit' && h.size > .7); if (!f) return false; if (f.pos.distanceTo(me.pos) > 1.2) { V.set(b.x, Math.max(.006, landH(b.x, b.z)), b.z); if (this.inView?.(f.pos) || this.inView?.(V)) return false; f.pos.copy(V); f.vel.set(0, 0, 0); } f.cool = -1; f.goal = null; f.timer = 12; return true;
   },
   callPrey(me) {

@@ -23,7 +23,7 @@
 |---|---|
 | V | Back to the film |
 | F | Leave your animal and fly. While you are moving: press it twice (the same for V and the number keys) |
-| W A S D or arrows | Move. Spider: up, down and across its web. Squirrel in a tree: up, down and round the trunk, or along the branch; run straight at a trunk to climb it, or past it to go round. On foot, A and D turn you as you go. A songbird hops: on the ground, or from perch to perch |
+| W A S D or arrows | Move. Caterpillar on its plant: W to the next leaf up, S down to the ground. Spider: up, down and across its web. Squirrel in a tree: up, down and round the trunk, or along the branch; run straight at a trunk to climb it, or past it to go round. On foot, A and D turn you as you go. A songbird hops: on the ground, or from perch to perch |
 | Shift | Faster (hawk, owl, raven: dive; raven on the ground: hop) |
 | Space | Up. Birds climb forward, the way they face (squirrel: leap to the next branch or to the ground; spider: drop down on a thread to escape, press again to climb back; frog: leap, hold for a bigger one; songbird, raven: take off; duck: fly when grown; fox: pounce; lizard, mouse, rabbit, or a fox with no prey near: jump) |
 | C | Down (squirrel: climb down the tree; duck: dive; fish: swim deeper). Birds: land on the nearest perch or on the ground. On foot: creep, so prey notices you less; the fox crouches. A snake near prey stalks by itself; Shift rushes |
