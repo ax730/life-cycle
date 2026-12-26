@@ -75,12 +75,20 @@ function cloverMesh(n) {
   const m = new THREE.InstancedMesh(g, patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide })), n); m.frustumCulled = false; m.receiveShadow = true; m.layers.set(1); return m;
 }
 
+// winter food: a low shoot with brown twigs and red buds, sticking out of the snow
+function twigGeo() {
+  const parts = [], up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(); const stick = (x0, y0, z0, x1, y1, z1, r) => { a.set(x0, y0, z0); b.set(x1, y1, z1); const d = b.clone().sub(a), l = d.length(); parts.push(paint(new THREE.CylinderGeometry(r * .55, r, l, 5).applyQuaternion(q.setFromUnitVectors(up, d.divideScalar(l))).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), c => c.set('#5d4231'))); };
+  const bud = (x, y, z) => parts.push(paint(new THREE.IcosahedronGeometry(.045, 1).scale(.8, 1.5, .8).translate(x, y, z), (c, px, py) => c.set('#7c3a2c').lerp(C('#8f9a4a'), smooth(y, y + .07, py) * .6)));
+  for (let i = 0; i < 6; i++) { const w = i * 1.9, r = .3 + (i % 3) * .14, h = 1 + (i % 4) * .22, x = Math.cos(w) * r, z = Math.sin(w) * r; stick(x * .15, -.1, z * .15, x, h, z, .03); bud(x, h + .03, z); for (let k = 0; k < 2; k++) { const f = .45 + k * .25, v = w + (k ? -1.1 : 1.2), px = x * (.15 + .85 * f), py = h * f, pz = z * (.15 + .85 * f), ex = px + Math.cos(v) * .2, ez = pz + Math.sin(v) * .2; stick(px, py, pz, ex, py + .22, ez, .017); bud(ex, py + .24, ez); } }
+  return join(parts);
+}
+
 export const MammalLife = {
   initMammals() {
-    this.clovers = Array.from({ length: 130 }, (_, i) => { const by = i % 3 ? this.bushes[i % this.bushes.length] : null; return { by, pos: this.seedSpot(by), dead: 0, fresh: true, yaw: rr(0, 6), k: rr(.8, 1.25) }; }); this.cloverM = cloverMesh(this.clovers.length); this.scene.add(this.cloverM);
+    this.clovers = Array.from({ length: 130 }, (_, i) => { const by = i % 3 ? this.bushes[i % this.bushes.length] : null; return { by, pos: this.seedSpot(by), dead: 0, fresh: true, yaw: rr(0, 6), k: rr(.8, 1.25) }; }); this.cloverM = cloverMesh(this.clovers.length); this.scene.add(this.cloverM); this.twigG = twigGeo();
     for (let i = 0; i < T.start.rabbit; i++) this.addRabbit({ grow: i < 4 ? 1 : rr(.4, .8) }); for (let i = 0; i < T.start.fox; i++) this.addFox();
   },
-  stepClovers(dt) { let ch = false; this.clovers.forEach((s, i) => { if (s.dead > 0 && (s.dead -= dt) <= 0) { s.pos.copy(this.seedSpot(s.by)); s.fresh = true; } if (!s.fresh) return; s.fresh = false; ch = true; o3.position.copy(s.pos); if (s.dead > 0) o3.position.y = -99; o3.rotation.set(0, s.yaw, 0); o3.scale.setScalar(.12 * s.k); o3.updateMatrix(); this.cloverM.setMatrixAt(i, o3.matrix); }); if (ch) this.cloverM.instanceMatrix.needsUpdate = true; },
+  stepClovers(dt) { let ch = false; const w = this.env.season === 3; if (w !== this.twigsOn) { this.twigsOn = w; this.cloverLook?.(w); } this.clovers.forEach((s, i) => { if (s.dead > 0 && (s.dead -= dt) <= 0) { s.pos.copy(this.seedSpot(s.by)); s.fresh = true; } if (!s.fresh) return; s.fresh = false; ch = true; o3.position.copy(s.pos); if (s.dead > 0) o3.position.y = -99; o3.rotation.set(0, s.yaw, 0); o3.scale.setScalar(.12 * s.k); o3.updateMatrix(); this.cloverM.setMatrixAt(i, o3.matrix); }); if (ch) this.cloverM.instanceMatrix.needsUpdate = true; },
   nearClover(p, range) { let b = null, bd = range; for (const s of this.clovers) if (s.dead <= 0) { const d = Math.hypot(s.pos.x - p.x, s.pos.z - p.z); if (d < bd) { bd = d; b = s; } } return b; },
   takeClover(e, s) { s.dead = rr(20, 36); s.fresh = true; this.gain(e, 'clover'); e.munch = e.player ? 1.2 : 3; this.on.gnat?.(e); },
   cloverReach: e => .07 + .13 * e.grow,

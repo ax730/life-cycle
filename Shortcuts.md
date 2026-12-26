@@ -5,6 +5,7 @@
 | Key | What it does |
 |---|---|
 | H | Hide or show all text |
+| P | Take a picture of the game alone, without text, dots and buttons. The first time you pick the folder; Shift+P picks another one |
 | M | Sound on or off |
 | Tab | Open or close the field guide. The game waits while it is open |
 | Esc | The same: pause, and open the field guide |
@@ -72,6 +73,7 @@ Works any time, from the film or from any other animal. The Animals page of the 
 | Field guide button | Open the field guide |
 | Next scene button | The next scene of the film; while playing: back to the film |
 | Field guide, Places page | Pick one of the six places: Go there (fly freely in front of it) or Watch it in the film |
+| Camera button (top right) | The same as P. Shift and click: pick another folder. Firefox and Safari put pictures with the downloads |
 | Click the sundial | Open the field guide at season, time and weather |
 | Full screen button | On the first page of the field guide (or press F11 on a computer) |
 | Drag | Look around |

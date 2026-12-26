@@ -121,7 +121,7 @@ export const LandLife = {
   stepCrickets(dt) {
     const winter = this.env.season === 3, show = !this.eye || this.eye.y > -.02; this.cricketM.visible = !winter && show;
     this.crickets.forEach((c, i) => {
-      if (winter) c.dead = Math.max(c.dead, 1); if (c.dead > 0) { if ((c.dead -= dt) <= 0) { c.pos.copy(this.cricketSpot()); c.vel.set(0, 0, 0); c.air = false; } }
+      if (winter || (!c.hold && this.fades(i))) c.dead = Math.max(c.dead, 1); if (c.dead > 0) { if ((c.dead -= dt) <= 0) { c.pos.copy(this.cricketSpot()); c.vel.set(0, 0, 0); c.air = false; } }
       else if (c.air) { c.vel.y -= T.gravity * dt; c.pos.addScaledVector(c.vel, dt); this.W.block(c.pos); const g = this.W.climb(c.pos.x, c.pos.z); if (c.pos.y <= g && c.vel.y < 0) { c.pos.y = g; c.air = false; c.t = rr(2, 10); if (landH(c.pos.x, c.pos.z) < .01) c.dead = 3; } }
       else if (!c.hold && (c.t -= dt) < 0) this.hopCricket(c);
       if (this.eye && this.eye.y > 500) return; const gone = c.dead > 0; o3.position.copy(c.pos); if (gone) o3.position.y = -99; else o3.position.y += .006; o3.rotation.set(c.air ? -.4 : 0, c.yaw, 0); o3.scale.setScalar(.024); o3.updateMatrix(); this.cricketM.setMatrixAt(i, o3.matrix);

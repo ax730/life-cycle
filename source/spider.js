@@ -81,10 +81,10 @@ export const SpiderLife = {
   // where a point lies on a web: across, up, and how far off its plane
   onWeb(w, p) { V.subVectors(p, w.c); return { u: V.dot(w.right), v: V.y, off: V.dot(w.n) }; },
   stepSpiders(dt) {
-    if (!this.webs) return; const on = this.webSeason(), size = this.spiderSize(), eye = this.eye, t = this.t, wind = .5 + .5 * Math.sin(t * .7);
-    this.threads.visible = on && (!eye || this.webs.some(w => w.c.distanceTo(eye) < 30));
+    if (!this.webs) return; const up = this.webSeason(), mine = this.webs.findIndex(w => w.spider.player && !w.spider.player.gone), size = this.spiderSize(), eye = this.eye, t = this.t, wind = .5 + .5 * Math.sin(t * .7);
+    this.threads.visible = (up || mine >= 0) && (!eye || this.webs.some(w => w.c.distanceTo(eye) < 30)); up ? this.threads.geometry.setDrawRange(0, Infinity) : this.threads.geometry.setDrawRange(mine * 10, 10);
     for (const w of this.webs) {
-      const s = w.spider, k = w.r * (on ? lerp(.75, 1, size) : 0), see = on && (!eye || w.c.distanceTo(eye) < 30);
+      const s = w.spider, on = up || w === this.webs[mine] /* the web you live on stays up until winter comes */, k = w.r * (on ? lerp(.75, 1, size) : 0), see = on && (!eye || w.c.distanceTo(eye) < 30);
       w.m.visible = see; if (see) { const sw = Math.sin(t * 1.7 + w.sway) * .04 * wind; w.m.matrix.copy(w.m.userData.basis).premultiply(new THREE.Matrix4().makeRotationAxis(w.right, sw)).scale(V.set(k, k, k)).setPosition(w.c); }
       if (!on) { s.root.visible = false; s.dead = Math.max(s.dead, 1); if (w.prey) this.freePrey(w); continue; }
       if (s.player && (s.player.gone || !s.player.player)) { const e = s.player; s.player = null; s.state = s.state === 'drop' || s.state === 'down' || s.state === 'climb' ? 'climb' : 'back'; if (!e.gone) this.remove(e); } // you left it: it carries on as a wild spider

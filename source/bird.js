@@ -55,6 +55,7 @@ function geo(coat) {
   const foot = join([limb(.13, .009, .008, leg), ...[-.45, 0, .45].map(a => limb(.075, .007, .003, leg).rotateX(-1.45).rotateZ(a).translate(0, 0, .13)), limb(.06, .007, .003, leg).rotateX(1.6).translate(0, 0, .13)]);
   return K[coat] = { body, tail, wing, foot };
 }
+const STILL = { tip: 0, turn: 0, roll: 0, fluff: 0, tail: 0, wag: 0, left: 0, right: 0, step: 0, up: 0 };
 export function makeBird(coat) {
   const q = geo(coat), root = new THREE.Group(), body = new THREE.Group(), tail = new THREE.Group(), wings = [], legs = [], up = coat === 'wren' ? .85 : .12; // wrens cock their tails
   shared ||= { feather: patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, side: THREE.DoubleSide })), leg: patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide })) };
@@ -65,10 +66,10 @@ export function makeBird(coat) {
   }
   // open 0 = folded, 1 = spread; peck tips the body forward; sing lifts the head
   const parts = []; root.traverse(o => { if (o.isMesh) parts.push(o); }); let near = true;
-  return { root, far(d) { root.visible = d < 45; const n = d < 14; if (n !== near) { near = n; for (const o of parts) o.castShadow = n; } }, pose(open, flap, pitch, bank, peck, sing, hop) {
-    body.rotation.set(pitch + peck * .95 - sing * .3 - (1 - open) * .22, 0, bank); body.position.y = -peck * .03; tail.rotation.x = lerp(up, -.05, open) + sing * .12 + hop * .25;
-    for (const [s, a, w] of wings) { a.position.x = s * lerp(.125, .105, open); a.rotation.set(lerp(-1.55, .05, open), s * lerp(1.62, .06, open), s * lerp(.05, flap, open)); w.scale.set(s * lerp(.72, 1, open), 1, lerp(.72, 1, open)); }
-    for (const [, l] of legs) { l.rotation.x = lerp(1.5, 2.9, open) + hop * .35; l.scale.setScalar(lerp(1, .55, open)); }
+  return { root, far(d) { root.visible = d < 45; const n = d < 14; if (n !== near) { near = n; for (const o of parts) o.castShadow = n; } }, pose(open, flap, pitch, bank, peck, sing, hop, f = STILL) {
+    body.rotation.set(pitch + peck * .95 - sing * .3 - (1 - open) * .22 + f.tip, f.turn, bank + f.roll); body.scale.set(1 + f.fluff * .1, 1 + f.fluff * .07, 1); body.position.y = -peck * .03; tail.rotation.x = lerp(up, -.05, open) + sing * .12 + hop * .25 + f.tail; tail.rotation.y = f.wag;
+    const all = open; for (const [s, a, w] of wings) { const open = Math.max(all, s < 0 ? f.left : f.right); a.position.x = s * lerp(.125, .105, open); a.rotation.set(lerp(-1.55, .05, open), s * lerp(1.62, .06, open), s * lerp(.05, flap, open)); w.scale.set(s * lerp(.72, 1, open), 1, lerp(.72, 1, open)); }
+    for (const [s, l] of legs) { l.rotation.x = lerp(1.5, 2.9, open) + hop * .35 + s * f.step; l.scale.setScalar(lerp(1, .55, open)); }
   } };
 }
 export { makeNest } from './nest.js';
@@ -103,8 +104,21 @@ export const BirdLife = {
     if (e.state !== 'ground' || d > 1.4) { this.flyTo(e, f.o.pos, false); return; }
     if (d < this.biteReach(e)) { this.peckAt(e, f); const g = e.more-- > 0 ? this.birdFood(e.pos, 1.3) : null; e.plan = g ? { food: g } : null; e.timer = .5; } else this.toward(e, f.o.pos);
   },
+  // small things a songbird does while it sits or stands: shake its tail, rustle its wings, step in place, wipe its bill, stretch a wing
+  fidget(e, dt) {
+    const quiet = !e.jump && !(e.munch > 0) && !(e.song > 0) && e.move.lengthSq() < .003 && (e.open || 0) < .05; let f = e.fid;
+    if (!quiet || e.asleep) { e.fid = e.fx = null; e.fidT = Math.max(e.fidT || 0, .8); return; }
+    if (!f) { if ((e.fidT = (e.fidT ?? rr(.5, 4)) - dt) > 0) return; const night = this.env.dark || this.env.raining, q = Math.random(), what = night ? 'wings' : q < .3 ? 'tail' : q < .56 ? 'wings' : q < .8 ? 'steps' : q < .91 ? 'wipe' : 'stretch'; f = e.fid = { what, t: 0, d: { tail: rr(.7, 1.1), wings: rr(.7, 1.1), steps: rr(.9, 1.5), wipe: 1.1, stretch: 1.9 }[what], s: Math.random() < .5 ? -1 : 1 }; e.fidT = night ? rr(12, 30) : rr(1.8, 6); }
+    f.t += dt; if (f.t >= f.d) { e.fid = e.fx = null; return; } const t = f.t, k = Math.sin(Math.PI * t / f.d), x = e.fx = { ...STILL }, on = Math.min(1, t / .12, (f.d - t) / .12);
+    if (f.what === 'tail') { x.wag = Math.sin(t * 42) * .3 * on; x.tail = Math.max(0, Math.sin(t * 13)) * .28 * on; }
+    else if (f.what === 'wings') { const r = Math.sin(t * 38); x.fluff = k; x.left = (.07 + .07 * r) * on; x.right = (.07 - .07 * r) * on; x.roll = r * .05 * on; x.wag = -r * .12 * on; }
+    else if (f.what === 'steps') { const w = t * 15; x.step = Math.sin(w) * .4 * on; x.up = Math.abs(Math.sin(w)) * .035 * on; x.roll = Math.sin(w) * .05 * on; e.yaw += f.s * dt * .55; }
+    else if (f.what === 'wipe') { x.tip = .62 * Math.min(1, k * 1.6); x.turn = Math.sin(t * 15) * .3 * on; }
+    else { const u = Math.min(1, k * 1.5); f.s < 0 ? x.left = u * .5 : x.right = u * .5; x.roll = -f.s * u * .12; x.wag = f.s * u * .25; }
+  },
   up_bird(e, dt) {
     const B = T.bird, p = e.pos, W = this.W, g = W.climb(p.x, p.z), water = landH(p.x, p.z) < .005; e.munch = Math.max(0, (e.munch || 0) - dt); e.song = Math.max(0, (e.song || 0) - dt);
+    if (e.state === 'fly') { e.fid = e.fx = null; e.fidT = Math.max(e.fidT || 0, 1); } else this.fidget(e, dt);
     if (e.jump) { this.stepHop(e, dt); e.energy -= e.player ? dt * T.energyDrain * .8 : 0; return; } e.jumpRest = (e.jumpRest || 0) - dt;
     if (e.player && e.state !== 'fly' && e.move.y > .3) this.takeOff(e); else if (e.player && e.state === 'perch' && Math.hypot(e.move.x, e.move.z) > .1) { this.hopOff(e, e.move.x, e.move.z); if (e.jump) return; }
     if (e.state === 'fly') {
